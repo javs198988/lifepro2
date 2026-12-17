@@ -942,10 +942,10 @@ function NEWMETAS(){return [{id:'trips',kind:'manual',title:L('Trips','Viajes'),
 const MK={
  yt:{t:()=>L('YouTube subscribers','Suscriptores en YouTube'),u:'',src:'yt',cat:'Tecno Nómadas',level:true},
  run_km:{t:()=>L('Run','Correr'),u:'km',src:'garmin',cat:L('Health','Salud')},
- gym_days:{t:()=>L('Gym days','Días de gym'),u:L('days','días'),src:'garmin',cat:L('Health','Salud')},
+ gym_days:{t:()=>'Gym',noU:1,u:L('days','días'),src:'garmin',cat:L('Health','Salud')},
  active_days:{t:()=>L('Active days','Días de actividad'),u:L('days','días'),src:'garmin',cat:L('Health','Salud')},
  vo2:{t:()=>'VO₂ '+L('max','máx'),u:'',src:'garmin',cat:L('Health','Salud'),level:true},
- books:{t:()=>L('Books read','Libros leídos'),u:L('books','libros'),src:'app',cat:'Personal'},
+ books:{t:()=>L('Books read','Libros leídos'),noU:1,u:L('books','libros'),src:'app',cat:'Personal'},
  income:{t:()=>L('Monthly income','Ingreso mensual'),u:'$',src:'manual',cat:L('Money','Dinero'),level:true},
  manual:{t:m=>m.title||L('Goal','Meta'),u:'',src:'manual',cat:'Personal'}};
 const MY=()=>NY(),MYs=()=>MY()+'-01-01',MYe=()=>MY()+'-12-31';
@@ -978,7 +978,7 @@ function metaPace(m,v){
 const SRC={garmin:()=>L('Garmin auto','Garmin auto'),app:()=>L('From the app','Desde la app'),manual:()=>L('Manual','Manual'),yt:()=>L('Weekly check','Revisión semanal')};
 function metaCard(m,big){
  const K=MK[m.kind]||MK.manual,v=metaVal(m),base=m.kind==='yt'?((S.yt&&S.yt.base)||0):0,pr=v==null?0:Math.max(0,Math.min(1,m.kind==='yt'?(v-0)/m.target:v/m.target)),pc=metaPace(m,v);
- const title=m.kind==='manual'?`${esc(m.title)} ${nf(m.target)}`:`${K.t(m)} ${nf(m.target)}${K.u&&K.u!=='$'?' '+K.u:K.u==='$'?' $':''}`;
+ const title=m.kind==='manual'?`${esc(m.title)} ${nf(m.target)}`:`${K.t(m)} ${nf(m.target)}${K.noU?'':K.u&&K.u!=='$'?' '+K.u:K.u==='$'?' $':''}`;
  const extra=m.kind==='income'?`<button class="link" data-act="income">${L('Log income','Registrar ingreso')}</button>${incomeAvg()?`<span class="mono">${L(`avg of last ${incomeAvg().n} months`,`media de los últimos ${incomeAvg().n} meses`)}</span>`:''}`
   :m.kind==='books'?`<button class="link" data-act="bookdone">${L('I finished a book','Terminé un libro')}</button>`
   :m.kind==='manual'?`<button class="link" data-act="mplus" data-id="${m.id}">${L('Log +1','Registrar +1')}</button>`
