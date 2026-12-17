@@ -528,7 +528,12 @@ window.LP={get:()=>S,
 
 /* ---------- logic ---------- */
 const occurs=(e,d)=>d>=e.date&&!(e.skip&&e.skip[d])&&(!e.until||d<=e.until)&&(e.rep==='d'||(Array.isArray(e.rep)&&e.rep.length?e.rep.includes(pd(d).getDay()):e.date===d));
-const dayEvents=d=>S.ev.filter(e=>occurs(e,d)).map(e=>({...e,done:!!(e.dn&&e.dn[d])})).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const EVKIND=[[/\b(run|running|correr|carrera|trote|trotar|jog|jogging)\b/i,'run'],[/\b(gym|gimnasio|fuerza|pesas|strength|weights|crossfit|hiit)\b/i,'strength'],[/\b(bici|bike|ride|ciclismo|spinning)\b/i,'ride'],[/\b(nadar|natación|natacion|swim|swimming)\b/i,'swim'],[/\b(caminar|caminata|walk|hike|senderismo)\b/i,'walk']];
+const evKind=e=>{const m=EVKIND.find(([rx])=>rx.test(e.t));return m?m[1]:null};
+const evAuto=(e,d)=>{const k=evKind(e);return !!(k&&S.garmin&&S.garmin.key&&(S.gact||[]).some(a=>a.date===d&&a.kind===k))};
+const evDone=(e,d)=>!(e.off&&e.off[d])&&(!!(e.dn&&e.dn[d])||evAuto(e,d));
+function evToggle(e,d){e.dn=e.dn||{};e.off=e.off||{};if(evDone(e,d)){delete e.dn[d];if(evAuto(e,d))e.off[d]=true;return false}delete e.off[d];if(!evAuto(e,d))e.dn[d]=true;return true}
+const dayEvents=d=>S.ev.filter(e=>occurs(e,d)).map(e=>({...e,done:evDone(e,d),auto:evDone(e,d)&&evAuto(e,d)&&!(e.dn&&e.dn[d])})).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 const catOf=id=>S.cats.find(c=>c.id===id)||null;
 const ccss=id=>{const c=catOf(id);return c?`--cc:${/^#[0-9a-f]{6}$/i.test(c.c)?c.c:'#888888'}`:''};
 const mv=d=>(S.moveH[d]||[]).reduce((a,b)=>a+b,0);
@@ -624,7 +629,7 @@ function vToday(){
  const t3=S.top3[T]||[],g=S.goals,w=S.water[T]||0,sl=sleepOf(T)??7,m=moveOf(T),rd=S.read[T]||0,gt=gDay(T),gi=gInt(T);
  const sd=[...Array(7)].map((_,i)=>ds(addD(n,i-6))),sv=sd.map(d=>sleepOf(d)||0),known=sv.filter(Boolean),avg=known.length?(known.reduce((a,b)=>a+b,0)/known.length).toFixed(1):'–';
  const groups=[['Anytime',e=>!e.time],['Morning',e=>e.time&&e.time<'12:00'],['Afternoon',e=>e.time>='12:00'&&e.time<'17:00'],['Evening',e=>e.time>='17:00']];
- const planHTML=groups.map(([gname,f])=>{const l=ev.filter(f);if(!l.length)return'';return `<div class="plan-g">${gname}</div>`+l.map(e=>`<button class="pl ${e.done?'dn on':''} ${next&&next.id===e.id?'nx':''}" data-act="evt" data-id="${e.id}"><span class="tm">${fmtT(e.time)}</span><span class="dt" style="${ccss(e.cat)}"></span><span><b>${esc(e.t)}</b>${e.sub?`<small>${esc(e.sub)}</small>`:''}</span>${CK}</button>`).join('')}).join('')||'<p class="mono">Nothing planned yet.</p>';
+ const planHTML=groups.map(([gname,f])=>{const l=ev.filter(f);if(!l.length)return'';return `<div class="plan-g">${gname}</div>`+l.map(e=>`<button class="pl ${e.done?'dn on':''} ${next&&next.id===e.id?'nx':''}" data-act="evt" data-id="${e.id}"><span class="tm">${fmtT(e.time)}</span><span class="dt" style="${ccss(e.cat)}"></span><span><b>${esc(e.t)}</b>${e.auto?`<span class="gbadge on" title="${L('Done automatically from Garmin','Marcado automáticamente por Garmin')}">G</span>`:''}${e.sub?`<small>${esc(e.sub)}</small>`:''}</span>${CK}</button>`).join('')}).join('')||'<p class="mono">Nothing planned yet.</p>';
  const hDone=S.habits.filter(h=>hDoneOn(h,T)).length;
  const line=S.lines.find(l=>l.d===T);
  const lines=S.lines.filter(l=>l.d!==T).slice(0,3);
@@ -694,9 +699,6 @@ ${HC.cal||''}
 </section>
 
 
-<section class="c">${hd('flame','Streaks')}
- ${S.streaks.map(s=>{const d=Math.max(0,dayDiff(T,s.start)),nx=MARKS.find(x=>x>d)||d+100,pv=MARKS.filter(x=>x<=d).pop()||0;return `<div class="st"><span class="n">${d}</span><div><b>${esc(s.n)}</b><span class="mono">${L(`days · next mark at ${nx}`,`días · próxima meta: ${nx}`)}</span><div class="bar" style="margin-top:6px"><i style="width:${(d-pv)/(nx-pv)*100}%"></i></div></div><button class="rb" data-act="sreset" data-id="${s.id}" aria-label="Restart ${esc(s.n)}" title="Restart">${ic('reset')}</button></div>`}).join('')||'<p class="mono">Add a streak in Me.</p>'}
-</section>
 <section class="c hero">${hd('star',String(NY()))}
  <div class="word">${esc(S.word)||'<span style="font-size:.45em;opacity:.7">'+L('Your word','Tu palabra')+'</span>'}</div>
  <b class="u">${S.yearGoal?esc(S.yearGoal):`<span class="mono">${L('Set your word and goal in Me','Define tu palabra y tu meta en Perfil')}</span>`}</b>
@@ -756,10 +758,10 @@ function vPlan(){
  const lab=d=>{const x=pd(d),k=dayDiff(d,T),dn=LANG==='es'?`${x.getDate()} ${MON[x.getMonth()]}`:`${MONN[x.getMonth()].slice(0,3)} ${x.getDate()}`;return `${dn} · ${k===0?T_('Today')+' · ':k===1?T_('Tomorrow')+' · ':k===-1?T_('Yesterday')+' · ':''}${cap(DAYN[x.getDay()])}`};
  const task=(e,d,od)=>{const c=catOf(e.cat);return `<div class="task ${e.done?'dn':''}" style="${ccss(e.cat)}">
   <button class="tc ${e.done?'on':''}" data-act="evtd" data-id="${e.id}" data-d="${d}" aria-label="${e.done?'Mark not done':'Complete'}: ${esc(e.t)}">${ic('check')}</button>
-  <button class="tb" data-act="evopen" data-id="${e.id}" data-d="${d}"><span class="tt">${esc(e.t)}</span>
+  <button class="tb" data-act="evopen" data-id="${e.id}" data-d="${d}"><span class="tt">${esc(e.t)}${e.auto?`<span class="gbadge on" title="${L('Done automatically from Garmin','Marcado automáticamente por Garmin')}">G</span>`:''}</span>
    <span class="tm2">${e.time?`<span>${fmtT(e.time)}${e.dur&&e.time?' · '+e.dur+' min':''}</span>`:''}${e.rep?`<span class="rp2">${ic('rep')}</span>`:''}${od?`<span class="od">${lab(d).split(' · ').slice(0,1)}</span>`:''}${e.sub?`<span>${esc(e.sub)}</span>`:''}</span></button>
   <div class="tr">${od?`<button class="link" data-act="totoday" data-id="${e.id}">Move to today</button>`:''}${c?`<span class="tcat">${esc(c.n)}<span class="cdot"></span></span>`:'<span class="tcat mute2">No category</span>'}</div></div>`};
- const od=wk.includes(T)&&!planFrom?S.ev.filter(e=>!(Array.isArray(e.rep)&&e.rep.length)&&e.rep!=='d'&&e.date<T&&dayDiff(T,e.date)<=30&&!(e.dn&&e.dn[e.date])).sort((a,b)=>a.date.localeCompare(b.date)):[];
+ const od=wk.includes(T)&&!planFrom?S.ev.filter(e=>!(Array.isArray(e.rep)&&e.rep.length)&&e.rep!=='d'&&e.date<T&&dayDiff(T,e.date)<=30&&!evDone(e,e.date)).sort((a,b)=>a.date.localeCompare(b.date)):[];
  return `<div class="grid"><section class="c s4"><div class="pwrap">
  <div class="ph"><div class="ic" style="width:34px;height:34px">${ic('list')}</div><h1 class="ptitle">To-do</h1><span class="sp"></span><button class="cta" style="align-self:auto" data-act="newtask">${ic('plus')} Add task</button></div>
  <div class="row wrap"><span class="pmon">${cap(MONN[mon.getMonth()])} <span>${mon.getFullYear()}</span></span><span class="sp"></span>
@@ -873,12 +875,10 @@ function vMe(){
  <div>${S.yearList.map(y=>`<div class="ml"><span>${esc(y.t)}</span><button class="x" data-act="yldel" data-id="${y.id}" aria-label="Remove">${ic('x')}</button></div>`).join('')}</div>
  <input class="f" data-enter="yladd" placeholder="Add a step toward the goal" aria-label="Add year step">
 </section>
-<section class="c">${hd('rep','Habits & streaks')}
+<section class="c">${hd('rep','Habits')}
  <div>${S.habits.map(h=>`<div class="ml"><span>${esc(h.n)}${h.auto&&h.auto.type?`<small class="mono" style="display:block;color:var(--acc2)">G · ${esc(autoLabel(h.auto))}</small>`:''}</span><button class="pill" style="min-height:30px;padding:0 10px;font-size:12px" data-act="habitauto" data-id="${h.id}">${h.auto&&h.auto.type?L('Auto','Auto'):L('Make auto','Automatizar')}</button><button class="x" data-act="habitdel" data-id="${h.id}" aria-label="Delete habit">${ic('x')}</button></div>`).join('')}</div>
  <div class="mono">${L('Auto habits tick themselves from your Garmin data. Tap a habit to override for the day.','Los hábitos automáticos se marcan solos con tus datos de Garmin. Toca uno para corregirlo ese día.')}</div>
  <input class="f" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
- <div>${S.streaks.map(s=>`<div class="ml"><span>${esc(s.n)}</span><button class="x" data-act="sdel" data-id="${s.id}" aria-label="Delete streak">${ic('x')}</button></div>`).join('')}</div>
- <input class="f" data-enter="sadd" placeholder="Add a streak, e.g. No soda" aria-label="Add a streak">
 </section>
 <section class="c">${hd('spark','Quick-add chips','shown on Today and Week')}
  <div class="row wrap">${S.chips.map((c,i)=>`<span class="chip row" style="padding-right:4px">${esc(c)}<button class="x" style="width:24px;height:24px" data-act="chipdel" data-i="${i}" aria-label="Remove chip">${ic('x')}</button></span>`).join('')}</div>
@@ -1022,7 +1022,7 @@ function evDialog(e,d,defTime,todo){
    if(k==='x')return close();
    if(k==='del1'&&real){real.skip=real.skip||{};real.skip[d]=true;save();close();render();return toast('Removed from this day only')}
    if(k==='del'){if(todo)S.todos=S.todos.filter(x=>x.id!==todo.id);else S.ev=S.ev.filter(x=>x.id!==e.id);save();close();render();return toast('Deleted')}
-   if(k==='done'){if(todo)todo.d=!todo.d;else if(real){real.dn=real.dn||{};if(real.dn[d])delete real.dn[d];else real.dn[d]=true}save();close();return render()}
+   if(k==='done'){if(todo)todo.d=!todo.d;else if(real)evToggle(real,d);save();close();return render()}
    if(k==='ok'){const t=o.querySelector('#e-t').value.trim();if(!t)return o.querySelector('#e-t').focus();
     const dv=D.value,tv=H.value,dl=[...days].sort(),sub=o.querySelector('#e-s').value.trim();
     if(!dv&&!tv&&!dl.length){
@@ -1044,7 +1044,7 @@ const A={
  move(d){const T=today();(S.moveH[T]=S.moveH[T]||[]).push(+d.n);save();render()},
  undo(){const a=S.moveH[today()];if(a&&a.length){a.pop();save();render()}},
  read(d){const T=today();S.read[T]=Math.max(0,(S.read[T]||0)+ +d.n);save();render()},
- evt(d){const e=S.ev.find(x=>x.id===d.id),T=today();if(!e)return;e.dn=e.dn||{};if(e.dn[T])delete e.dn[T];else e.dn[T]=true;save();render()},
+ evt(d){const e=S.ev.find(x=>x.id===d.id);if(!e)return;evToggle(e,today());save();render()},
  t3(d){const t=S.top3[today()];if(t&&t[d.i]){t[d.i].d=!t[d.i].d;save();render()}},
  t3del(d){const t=S.top3[today()];if(t){t.splice(+d.i,1);save();render()}},
  habit(d){const h=S.habits.find(x=>x.id===d.id),T=today();if(!h)return;h.off=h.off||{};
@@ -1073,7 +1073,7 @@ const A={
  cattoggle(d){hideCat[d.id]=!hideCat[d.id];render()},
  newtask(){evDialog(null,'','')},
  todoopen(d){const x=S.todos.find(t=>t.id===d.id);if(x)evDialog(null,'','',x)},
- evtd(d){const e=S.ev.find(x=>x.id===d.id);if(!e)return;e.dn=e.dn||{};if(e.dn[d.d])delete e.dn[d.d];else{e.dn[d.d]=true;toast('Done ✓')}save();render()},
+ evtd(d){const e=S.ev.find(x=>x.id===d.id);if(!e)return;if(evToggle(e,d.d))toast('Done ✓');save();render()},
  totoday(d){const e=S.ev.find(x=>x.id===d.id);if(e){e.date=today();save();render();toast('Moved to today')}},
  pnav(d){const n=+d.n;planFrom=null;planLen=14;planWeek=n?ds(addD(pd(planWeek),7*n)):today();render()},
  pday(d){const T=today();planFrom=(d.d<T||!weekHas(planWeek,T))?d.d:null;render();if(!planFrom||planFrom===d.d){const el=document.getElementById('pd-'+d.d);el&&el.scrollIntoView({behavior:'smooth',block:'start'})}},
