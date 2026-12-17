@@ -205,6 +205,14 @@ select.f{appearance:none}
 .stl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 .vscale{position:relative;height:8px;border-radius:9px;background:linear-gradient(90deg,#6f7688,#a7afc0,#ffa25a,#ff7a2e,#ff5a1f);margin-top:4px}
 .vscale i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:#fff;box-shadow:0 0 8px #fff;transform:translateX(-50%)}
+.plist{flex:1 1 0;min-height:120px;overflow-y:auto;margin-right:-6px;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3a3431 transparent}
+.kb{align-items:stretch}
+.kc{display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:2px;height:100%}
+.kc i{display:block;border-radius:5px;min-height:0}
+.kc .kr{background:linear-gradient(#a7afc0,#6f7688)}
+.kc .ka{background:linear-gradient(#ffb070,var(--acc))}
+.kc .ka.on{box-shadow:0 0 14px rgba(255,90,31,.7)}
+@media(max-width:640px){.plist{flex:none;max-height:360px}}
 .act{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .act:last-child{border-bottom:0}
 @media(max-width:640px){.g3t{grid-template-columns:repeat(3,minmax(0,1fr))}.gt b{font-size:24px}}
@@ -475,7 +483,7 @@ const ES={
 'Garmin connected':'Garmin conectado','Garmin disconnected':'Garmin desconectado','Paste your Garmin key first':'Primero pega tu clave de Garmin','Sign in to connect Garmin':'Inicia sesión para conectar Garmin',
 'Garmin sync needs the web version (lifepro2.vercel.app).':'La sincronización con Garmin necesita la versión web (lifepro2.vercel.app).','Steps':'Pasos','Resting HR':'FC en reposo','Body Battery':'Body Battery','Sleep score':'Puntuación de sueño',
 'Last activity':'Última actividad','Syncing…':'Sincronizando…','No activities yet.':'Aún no hay actividades.','Intensity minutes':'Minutos de intensidad','Open Garmin settings':'Abrir ajustes de Garmin',
-'Erase':'Borrar','HRV last night':'VFC de anoche','VO₂ max':'VO₂ máx','Active calories':'Calorías activas','Activities':'Actividades','Go to Me':'Ir a Perfil','Habit set to manual':'Hábito en modo manual','Start over':'Empezar de cero'
+'Erase':'Borrar','HRV last night':'VFC de anoche','VO₂ max':'VO₂ máx','Active calories':'Calorías activas','Total calories':'Calorías totales','Activities':'Actividades','Go to Me':'Ir a Perfil','Habit set to manual':'Hábito en modo manual','Start over':'Empezar de cero'
 };
 const T=s=>LANG==='es'&&ES[s]!=null?ES[s]:s;
 const T_=T,AREA=k=>T(k);
@@ -643,8 +651,8 @@ function vToday(){
 <section class="c">${hd('target','Top 3',`${t3.filter(x=>x.d).length}/${t3.length||3}`)}
  <div>${[0,1,2].map(i=>t3[i]?`<div class="li ${t3[i].d?'on strk':''}"><button class="row sp" style="min-height:40px;text-align:left" data-act="t3" data-i="${i}">${t3[i].d?CK.replace('chk','chk on'):CK}<span class="t">${esc(t3[i].t)}</span></button><button class="x" data-act="t3del" data-i="${i}" aria-label="Remove">${ic('x')}</button></div>`:`<div class="li"><span class="chk"></span><input class="f" style="padding:6px 10px" data-enter="t3add" placeholder="Priority ${i+1}" aria-label="Priority ${i+1}"></div>`).join('')}</div>
 </section>
-<section class="c r2">${hd('list',"Today's plan",L(`${done} of ${ev.length}`,`${done} de ${ev.length}`))}
- <div>${planHTML}</div>
+<section class="c">${hd('list',"Today's plan",L(`${done} of ${ev.length}`,`${done} de ${ev.length}`))}
+ <div class="plist">${planHTML}</div>
  <input class="f" style="margin-top:auto" data-enter="planadd" placeholder="Add to today: lunch with Sam 1pm" aria-label="Add to today">
 </section>
 ${HC.health}
@@ -666,6 +674,10 @@ ${S.garmin&&S.garmin.key?`<button class="link" style="align-self:flex-start" dat
  :`<div class="row" style="gap:14px">${ring(m/g.move,104,m,'min')}
  <div style="flex:1;display:grid;gap:8px"><button class="wide" data-act="move" data-n="10">+ 10</button><button class="wide2" data-act="move" data-n="5">+ 5</button><button class="link" data-act="undo">Undo</button></div></div>`}
 </section>
+<section class="c">${hd('pulse','Check-in')}
+ <div class="mono">Mood</div><div class="ck">${MOOD.map((l,i)=>`<button class="${S.mood[T]===i?'on':''}" data-act="mood" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
+ <div class="mono">Energy</div><div class="ck">${EN.map((l,i)=>`<button class="${S.energy[T]===i?'on':''}" data-act="energy" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
+</section>
 ${HC.steps}
 ${HC.acts}
 ${HC.vo2||''}
@@ -680,10 +692,7 @@ ${HC.cal||''}
  <div class="bar"><i style="width:${Math.min(100,rd/g.read*100)}%"></i></div>
  <div class="row"><button class="rb" data-act="read" data-n="-1" aria-label="One page less">−</button><button class="rb p" data-act="read" data-n="1" aria-label="One page more">+</button><button class="pill" data-act="read" data-n="5">+5</button></div>
 </section>
-<section class="c">${hd('pulse','Check-in')}
- <div class="mono">Mood</div><div class="ck">${MOOD.map((l,i)=>`<button class="${S.mood[T]===i?'on':''}" data-act="mood" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
- <div class="mono">Energy</div><div class="ck">${EN.map((l,i)=>`<button class="${S.energy[T]===i?'on':''}" data-act="energy" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
-</section>
+
 
 <section class="c">${hd('flame','Streaks')}
  ${S.streaks.map(s=>{const d=Math.max(0,dayDiff(T,s.start)),nx=MARKS.find(x=>x>d)||d+100,pv=MARKS.filter(x=>x<=d).pop()||0;return `<div class="st"><span class="n">${d}</span><div><b>${esc(s.n)}</b><span class="mono">${L(`days · next mark at ${nx}`,`días · próxima meta: ${nx}`)}</span><div class="bar" style="margin-top:6px"><i style="width:${(d-pv)/(nx-pv)*100}%"></i></div></div><button class="rb" data-act="sreset" data-id="${s.id}" aria-label="Restart ${esc(s.n)}" title="Restart">${ic('reset')}</button></div>`}).join('')||'<p class="mono">Add a streak in Me.</p>'}
@@ -916,12 +925,13 @@ function healthCards(T0){
   <div class="num">${vo?vo.v:'–'}<small> ml/kg/min</small></div>
   ${vo&&vo30!=null?(()=>{const df=Math.round((vo.v-vo30)*10)/10;return `<div class="mono" style="color:${df>0?'#6ee7b7':df<0?'#ffb37a':'var(--mute)'}">${df>0?'▲ ':df<0?'▼ ':'= '}${df?Math.abs(df)+' ':''}${L('vs a month ago','vs hace un mes')}</div>`})():''}
   ${vo?`<div class="vscale"><i style="left:${Math.max(0,Math.min(100,(vo.v-30)/30*100))}%"></i></div><div class="bl" style="grid-template-columns:repeat(5,1fr)"><span>${L('Low','Bajo')}</span><span>${L('Fair','Regular')}</span><span>${L('Good','Bueno')}</span><span>${L('V. good','Muy bueno')}</span><span>${L('Excellent','Excel.')}</span></div><div class="mono">${L('Updated','Actualizado')} ${vo.d===T0?T('Today'):esc(vo.d)}</div>`:`<p class="mono">${L('Garmin estimates it after runs or rides with heart rate.','Garmin lo estima tras carreras o salidas en bici con pulso.')}</p>`}</section>`;
- const cd=[...Array(7)].map((_,i)=>ds(addD(n,i-6))),cv=cd.map(d=>(gDay(d)&&gDay(d).activeCalories)||0),cmx=Math.max(1,...cv),cavg=Math.round(cv.slice(0,6).reduce((a,b)=>a+b,0)/6);
- const cal=`<section class="c">${hd('flame','Active calories',L(`7-day avg ${cavg}`,`media 7 días ${cavg}`))}
-  <div class="num">${gt&&gt.activeCalories!=null?gt.activeCalories.toLocaleString(LANG):'–'}<small> kcal</small></div>
-  <div class="mono">${gt&&gt.totalCalories!=null?L(`Total burned today: ${gt.totalCalories.toLocaleString(LANG)} kcal`,`Total quemado hoy: ${gt.totalCalories.toLocaleString(LANG)} kcal`):''}</div>
-  <div class="bw" style="height:50px">${cv.map((v,i)=>`<i class="${i===6?'on':''}" style="height:${v/cmx*100}%" title="${v} kcal"></i>`).join('')}</div>
-  <div class="bl">${cd.map(d=>DOW[pd(d).getDay()][0].toUpperCase()).join('</span><span>').replace(/^/,'<span>')}</span></div></section>`;
+ const cd=[...Array(7)].map((_,i)=>ds(addD(n,i-6))),cg=cd.map(d=>gDay(d)||{}),ct=cg.map(x=>x.totalCalories||0),ca=cg.map(x=>Math.min(x.activeCalories||0,x.totalCalories||x.activeCalories||0)),cmx=Math.max(1,...ct,...ca),kn=ct.slice(0,6).filter(Boolean),cavg=kn.length?Math.round(kn.reduce((a,b)=>a+b,0)/kn.length):0;
+ const cal=`<section class="c">${hd('flame','Total calories',L(`7-day avg ${cavg.toLocaleString(LANG)}`,`media 7 días ${cavg.toLocaleString(LANG)}`))}
+  <div class="num">${gt&&gt.totalCalories!=null?gt.totalCalories.toLocaleString(LANG):'–'}<small> kcal</small></div>
+  <div class="mono">${gt&&gt.activeCalories!=null?L(`Active calories: ${gt.activeCalories.toLocaleString(LANG)} kcal`,`Calorías activas: ${gt.activeCalories.toLocaleString(LANG)} kcal`):''}</div>
+  <div class="bw kb" style="height:64px">${ct.map((t,i)=>{const a=ca[i],r=Math.max(0,(t||a)-a);return `<span class="kc" title="${L('Resting','En reposo')} ${r} · ${L('Active','Activas')} ${a}"><i class="ka ${i===6?'on':''}" style="height:${a/cmx*100}%"></i><i class="kr" style="height:${r/cmx*100}%"></i></span>`}).join('')}</div>
+  <div class="bl">${cd.map(d=>DOW[pd(d).getDay()][0].toUpperCase()).join('</span><span>').replace(/^/,'<span>')}</span></div>
+  <div class="stl"><span><i style="background:#8c93a3"></i>${L('Resting','En reposo')}</span><span><i style="background:#ff5a1f"></i>${L('Active','Activas')}</span></div></section>`;
  return {health,steps,acts,vo2,cal};
 }
 const HRVS=s=>({BALANCED:L('Balanced','Equilibrado'),UNBALANCED:L('Unbalanced','Desequilibrado'),LOW:L('Low','Bajo'),POOR:L('Poor','Deficiente'),NONE:'–'}[String(s).toUpperCase()]||String(s).toLowerCase());
