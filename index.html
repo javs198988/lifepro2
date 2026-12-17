@@ -31,13 +31,16 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .clock b{display:block;color:var(--ink);font-size:14px}
 .gear{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(30,26,24,.75);display:grid;place-items:center;color:var(--mute)}
 .gear svg{width:18px;height:18px}
+.authb{position:relative;font:700 14px Inter;color:var(--ink)}
+.authb.out::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.authb.in{background:linear-gradient(135deg,#ff8a3d,#e2400f);border-color:transparent;color:#fff;box-shadow:var(--glow)}
 @media(max-width:820px){#nav{order:3;width:100%;margin:0}.clock{margin-left:auto}}
 </style>
 <header class="top">
  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></div>Life pro 2.0</div>
  <nav id="nav" aria-label="Views"></nav>
  <div class="clock"><b id="clk"></b><span id="cld"></span></div>
- <button class="pill" id="auth" hidden></button>
+ <button class="gear authb" id="auth" hidden></button>
  <a class="gear" href="#me" aria-label="Me and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></a>
 </header>
 
@@ -922,8 +925,8 @@ if(cfg&&cfg.apiKey&&!/PASTE/.test(cfg.apiKey)){
  const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),btn=document.getElementById('auth'),LP=window.LP;
  let ref=null,unsub=null,t=null,first=true;
  btn.hidden=false;
- const show=u=>{btn.textContent=u?(u.displayName||u.email||'Account').split(' ')[0]+' · Sign out':'Sign in to sync';btn.title=u?(u.email||''):'Sign in with Google to keep your data in Firebase'};
- btn.onclick=()=>auth.currentUser?signOut(auth):signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{LP.setSync('Sign-in failed: '+(e.code||e.message))});
+ const show=u=>{btn.className='gear authb '+(u?'in':'out');btn.innerHTML=u?((u.displayName||u.email||'?').trim()[0]||'?').toUpperCase().replace(/[<>&"']/g,''):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9H7z"/></svg>';const tip=u?`Signed in as ${u.email||u.displayName} · click to sign out`:'Sign in with Google to sync with Firebase';btn.title=tip;btn.setAttribute('aria-label',tip)};
+ btn.onclick=()=>auth.currentUser?(confirm('Sign out of Life pro sync?')&&signOut(auth)):signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{LP.setSync('Sign-in failed: '+(e.code||e.message))});
  LP.push=()=>{if(!ref)return;clearTimeout(t);t=setTimeout(()=>{setDoc(ref,JSON.parse(JSON.stringify(LP.get()))).then(()=>LP.setSync('Synced with Firebase')).catch(e=>LP.setSync('Firebase error: '+(e.code||e.message)))},700)};
  onAuthStateChanged(auth,u=>{show(u);if(unsub){unsub();unsub=null}ref=null;first=true;
   if(!u){LP.setSync('Saved in this browser · sign in to sync');return}
