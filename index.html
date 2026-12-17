@@ -192,6 +192,16 @@ select.f{appearance:none}
 .ln span{font:11px var(--m);color:var(--mute);margin-right:6px}
 .gbadge{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:7px;border-radius:5px;font:700 10px var(--m);border:1px solid rgba(255,122,46,.5);color:var(--acc2);vertical-align:1px}
 .gbadge.on{background:var(--acc);color:#fff;border-color:var(--acc);box-shadow:0 0 8px rgba(255,90,31,.6)}
+.g3t{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gu{font:12px var(--m);color:var(--mute);margin-left:3px}
+.gt small{display:block}
+.stg{display:flex;height:12px;border-radius:7px;overflow:hidden;gap:2px}
+.stg i{display:block;min-width:3px}
+.stl{display:flex;flex-wrap:wrap;gap:4px 12px;font:11px var(--m);color:var(--mute)}
+.stl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.act{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.act:last-child{border-bottom:0}
+@media(max-width:640px){.g3t{grid-template-columns:repeat(3,minmax(0,1fr))}.gt b{font-size:24px}}
 .gg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gt{padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid var(--line);display:grid;gap:2px}
 .gt b{font:30px/1 var(--d)}
@@ -459,7 +469,7 @@ const ES={
 'Garmin connected':'Garmin conectado','Garmin disconnected':'Garmin desconectado','Paste your Garmin key first':'Primero pega tu clave de Garmin','Sign in to connect Garmin':'Inicia sesión para conectar Garmin',
 'Garmin sync needs the web version (lifepro2.vercel.app).':'La sincronización con Garmin necesita la versión web (lifepro2.vercel.app).','Steps':'Pasos','Resting HR':'FC en reposo','Body Battery':'Body Battery','Sleep score':'Puntuación de sueño',
 'Last activity':'Última actividad','Syncing…':'Sincronizando…','No activities yet.':'Aún no hay actividades.','Intensity minutes':'Minutos de intensidad','Open Garmin settings':'Abrir ajustes de Garmin',
-'Erase':'Borrar','Habit set to manual':'Hábito en modo manual','Start over':'Empezar de cero'
+'Erase':'Borrar','Activities':'Actividades','Go to Me':'Ir a Perfil','Habit set to manual':'Hábito en modo manual','Start over':'Empezar de cero'
 };
 const T=s=>LANG==='es'&&ES[s]!=null?ES[s]:s;
 const T_=T,AREA=k=>T(k);
@@ -513,7 +523,7 @@ function pct(d){
  const p=[],ev=dayEvents(d).filter(e=>e.time);
  if(ev.length)p.push(ev.filter(e=>e.done).length/ev.length);
  if(S.habits.length)p.push(S.habits.filter(h=>hDoneOn(h,d)).length/S.habits.length);
- p.push(Math.min(1,(S.water[d]||0)/S.goals.water),Math.min(1,moveOf(d)/S.goals.move));
+ p.push(Math.min(1,moveOf(d)/S.goals.move));{const g=gDay(d);if(g&&g.steps!=null)p.push(Math.min(1,g.steps/(g.stepGoal||8000)))}
  const t=S.top3[d];if(t&&t.length)p.push(t.filter(x=>x.d).length/t.length);
  return p.reduce((a,b)=>a+b,0)/p.length;
 }
@@ -605,6 +615,7 @@ function vToday(){
  const line=S.lines.find(l=>l.d===T);
  const lines=S.lines.filter(l=>l.d!==T).slice(0,3);
  const open=S.todos.filter(t=>!t.d).length;
+ const HC=healthCards(T);
  const MOOD=['Rough','Low','Okay','Good','Great'],EN=['Empty','Low','Steady','High','Full'];
  return `<div class="grid">
 <section class="c hero s2">
@@ -630,21 +641,26 @@ function vToday(){
  <div>${planHTML}</div>
  <input class="f" style="margin-top:auto" data-enter="planadd" placeholder="Add to today: lunch with Sam 1pm" aria-label="Add to today">
 </section>
-<section class="c">${hd('drop','Water',L(`goal ${g.water}`,`meta ${g.water}`))}
- <div class="row" style="gap:16px"><div class="glass"><i style="height:${Math.min(100,w/g.water*100)}%"></i></div>
- <div style="display:grid;gap:10px"><div class="num">${w}<small>/${g.water}</small></div><div class="dots">${[...Array(g.water)].map((_,i)=>`<i class="${i<w?'on':''}"></i>`).join('')}</div>
- <div class="row"><button class="rb" data-act="water" data-n="-1" aria-label="Less water">−</button><button class="rb p" data-act="water" data-n="1" aria-label="More water">+</button></div></div></div>
-</section>
+${HC.health}
 <section class="c">${hd('moon','Sleep',L(`7 night avg ${avg}h`,`media 7 noches ${avg}h`))}
- <div class="row"><div class="num">${sl}<small>h</small></div><span class="sp"></span><button class="rb" data-act="sleep" data-n="-0.25" aria-label="Less sleep">−</button><button class="rb p" data-act="sleep" data-n="0.25" aria-label="More sleep">+</button></div>
+ ${gt&&gt.sleepSeconds?(()=>{const tt=gt.sleepSeconds,st=[['deep',gt.deepSleepSeconds,'#ff5a1f'],['rem',gt.remSleepSeconds,'#ffa25a'],['light',gt.lightSleepSeconds,'#6f7688'],['awake',gt.awakeSleepSeconds,'#3a3431']].filter(x=>x[1]),sum=st.reduce((a,x)=>a+x[1],0)||1;
+  return `<div class="row"><div class="num">${Math.floor(tt/3600)}<small>h</small> ${pad(Math.round(tt%3600/60))}<small>m</small></div><span class="sp"></span>${gt.sleepStart&&gt.sleepEnd?`<span class="mono">${fmtT(gt.sleepStart)} – ${fmtT(gt.sleepEnd)}</span>`:''}</div>
+  <div class="stg">${st.map(([k,v,c])=>`<i style="flex:${v/sum};background:${c}" title="${k}"></i>`).join('')}</div>
+  <div class="stl">${st.map(([k,v,c])=>`<span><i style="background:${c}"></i>${{deep:L('Deep','Profundo'),rem:'REM',light:L('Light','Ligero'),awake:L('Awake','Despierto')}[k]} ${Math.floor(v/3600)?Math.floor(v/3600)+'h ':''}${Math.round(v%3600/60)}m</span>`).join('')}</div>`})()
+ :`<div class="row"><div class="num">${sl}<small>h</small></div><span class="sp"></span><button class="rb" data-act="sleep" data-n="-0.25" aria-label="Less sleep">−</button><button class="rb p" data-act="sleep" data-n="0.25" aria-label="More sleep">+</button></div>`}
  <div class="bw">${sv.map((v,i)=>`<i class="${i===6?'on':''}" style="height:${Math.min(100,v/10*100)}%" title="${v}h"></i>`).join('')}<div class="gl" style="bottom:${g.sleep/10*100}%"></div></div>
  <div class="bl">${sd.map(d=>DOW[pd(d).getDay()][0].toUpperCase()).join('</span><span>').replace(/^/,'<span>')}</span></div>
 </section>
 <section class="c">${hd('run','Move',L(`goal ${g.move} min`,`meta ${g.move} min`))}
- <div class="row" style="gap:14px">${ring(m/g.move,104,m,'min')}
- <div style="flex:1;display:grid;gap:8px"><button class="wide" data-act="move" data-n="10">+ 10</button><button class="wide2" data-act="move" data-n="5">+ 5</button><button class="link" data-act="undo">Undo</button></div></div>
- ${gi?`<div class="mono">Garmin: ${gi} min ${L('of intensity today','de intensidad hoy')}${mv(T)?L(` · logged here: ${mv(T)} min`,` · registrado aquí: ${mv(T)} min`):''}</div>`:''}
+ ${S.garmin&&S.garmin.key?(()=>{const wk=[...Array(7)].map((_,i)=>gInt(ds(addD(n,i-6)))),tot=wk.reduce((a,b)=>a+b,0),wg=(gt&&gt.intensityGoal)||150;
+  return `<div class="row" style="gap:16px">${ring(m/g.move,104,m,'min')}<div style="display:grid;gap:6px;flex:1"><div class="mono">${L('Moderate','Moderados')} <b style="color:var(--ink)">${gt&&gt.intensityModerate||0}</b> · ${L('Vigorous','Vigorosos')} <b style="color:var(--ink)">${gt&&gt.intensityVigorous||0}</b> ×2</div>
+  <div class="mono">${L('This week','Esta semana')} <b style="color:var(--ink)">${tot}</b> / ${wg} min</div><div class="bar"><i style="width:${Math.min(100,tot/wg*100)}%"></i></div></div></div>
+  <div class="bw" style="height:44px">${wk.map((v,i)=>`<i class="${i===6?'on':''}" style="height:${Math.min(100,v/Math.max(g.move,...wk)*100)}%" title="${v} min"></i>`).join('')}</div>`})()
+ :`<div class="row" style="gap:14px">${ring(m/g.move,104,m,'min')}
+ <div style="flex:1;display:grid;gap:8px"><button class="wide" data-act="move" data-n="10">+ 10</button><button class="wide2" data-act="move" data-n="5">+ 5</button><button class="link" data-act="undo">Undo</button></div></div>`}
 </section>
+${HC.steps}
+${HC.acts}
 <section class="c">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
  <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc(L('Auto from Garmin: ','Automático con Garmin: ')+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${L('Automatic with Garmin','Automático con Garmin')}">G</span>`:''}</button><span class="dots">${[...Array(7)].map((_,i)=>`<i class="${hDoneOn(h,ds(addD(n,i-6)))?'on':''}"></i>`).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
  <input class="f" style="padding:7px 10px" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
@@ -659,26 +675,9 @@ function vToday(){
  <div class="mono">Mood</div><div class="ck">${MOOD.map((l,i)=>`<button class="${S.mood[T]===i?'on':''}" data-act="mood" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
  <div class="mono">Energy</div><div class="ck">${EN.map((l,i)=>`<button class="${S.energy[T]===i?'on':''}" data-act="energy" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
 </section>
-${S.garmin&&S.garmin.key?(()=>{const la=S.gact[0],st=gt&&gt.steps,sg=gt&&gt.stepGoal;const tile=(lb,v,u)=>`<div class="gt"><span class="mono">${T_(lb)}</span><b>${v!=null&&v!==''?v:'–'}</b>${u?`<small>${u}</small>`:''}</div>`;return `<section class="c">${hd('run','Garmin',S.garmin.last?(LANG==='es'?'act. ':'upd. ')+new Date(S.garmin.last).toLocaleTimeString(LANG,{hour:'2-digit',minute:'2-digit'}):'')}
- <div class="gg">${tile('Steps',st!=null?st.toLocaleString(LANG):null,sg?'/ '+sg.toLocaleString(LANG):'')}${tile('Resting HR',gt&&gt.restingHR,'bpm')}${tile('Body Battery',gt&&gt.bodyBatteryMax!=null?gt.bodyBatteryMax:null,gt&&gt.bodyBatteryMin!=null?'min '+gt.bodyBatteryMin:'')}${tile('Sleep score',gt&&gt.sleepScore,gt&&gt.sleepSeconds?Math.floor(gt.sleepSeconds/3600)+'h '+pad(Math.round(gt.sleepSeconds%3600/60))+'m':'')}</div>
- ${st!=null&&sg?`<div class="bar"><i style="width:${Math.min(100,st/sg*100)}%"></i></div>`:''}
- <div class="mono">${T_('Last activity')}</div>
- ${la?`<div class="row" style="gap:10px"><span class="ic">${ic('run')}</span><div><b class="u">${esc(la.name||la.type)}</b><div class="mono">${esc(la.date)}${la.distanceKm?' · '+la.distanceKm+' km':''}${la.durationMin?' · '+la.durationMin+' min':''}${la.avgHR?' · '+la.avgHR+' bpm':''}</div></div></div>`:`<div class="mono">${T_('No activities yet.')}</div>`}
- ${S.garmin.err?`<div class="mono" style="color:#ff8a7a">${esc(S.garmin.err)}</div>`:''}
- <button class="link" style="align-self:flex-start" data-act="gsync">${T_('Sync now')}</button>
-</section>`})():''}
-<section class="c">${hd('inbox','To-do list',L(`${open} open`,`${open} por hacer`))}
- <input class="f" style="padding:7px 10px" data-enter="todoadd" placeholder="Add a thing with no date yet" aria-label="Add a to-do">
- <div>${S.todos.map(t=>`<div class="li ${t.d?'on strk':''}"><button class="row sp" style="min-height:40px;text-align:left" data-act="todo" data-id="${t.id}">${t.d?CK.replace('chk','chk on'):CK}<span class="t">${esc(t.t)}</span></button><button class="x" data-act="tododel" data-id="${t.id}" aria-label="Delete">${ic('x')}</button></div>`).join('')}</div>
- ${S.todos.some(t=>t.d)?'<button class="link" data-act="tododone" style="align-self:flex-start">Clear done</button>':''}
-</section>
+
 <section class="c">${hd('flame','Streaks')}
  ${S.streaks.map(s=>{const d=Math.max(0,dayDiff(T,s.start)),nx=MARKS.find(x=>x>d)||d+100,pv=MARKS.filter(x=>x<=d).pop()||0;return `<div class="st"><span class="n">${d}</span><div><b>${esc(s.n)}</b><span class="mono">${L(`days · next mark at ${nx}`,`días · próxima meta: ${nx}`)}</span><div class="bar" style="margin-top:6px"><i style="width:${(d-pv)/(nx-pv)*100}%"></i></div></div><button class="rb" data-act="sreset" data-id="${s.id}" aria-label="Restart ${esc(s.n)}" title="Restart">${ic('reset')}</button></div>`}).join('')||'<p class="mono">Add a streak in Me.</p>'}
-</section>
-<section class="c warm">${hd('pen','One line a day')}
- <input class="f" data-enter="line" value="${esc(line?line.t:'')}" placeholder="What is worth remembering about today?" aria-label="One line for today">
- ${line?`<div class="mono">Saved for today. Press Enter to update.</div>`:''}
- <div style="display:grid;gap:6px">${lines.map(l=>{const d=pd(l.d);return `<div class="ln"><span>${DOW[d.getDay()].slice(0,3)} ${d.getDate()}</span>${esc(l.t)}</div>`}).join('')}</div>
 </section>
 <section class="c hero">${hd('star',String(NY()))}
  <div class="word">${esc(S.word)||'<span style="font-size:.45em;opacity:.7">'+L('Your word','Tu palabra')+'</span>'}</div>
@@ -875,6 +874,34 @@ function vMe(){
  <button class="link" data-act="resetall" style="align-self:flex-start">Erase all my data</button>
 </section></div>`;
 }
+/* ---------- health cards (Garmin) ---------- */
+const KICO={run:'run',walk:'run',ride:'run',swim:'drop',strength:'flame',other:'pulse'};
+function healthCards(T0){
+ const on=S.garmin&&S.garmin.key,n=new Date(),gt=gDay(T0);
+ const ph=(i,t)=>`<section class="c">${hd(i,t)}<p class="mono" style="margin:0">${L('Connect Garmin in Me to fill this card automatically.','Conecta Garmin en Perfil para rellenar esta tarjeta automáticamente.')}</p><button class="link" style="align-self:flex-start" data-act="go" data-v="me">${L('Go to Me','Ir a Perfil')}</button></section>`;
+ if(!on)return {health:ph('pulse','Health'),steps:ph('run','Steps'),acts:ph('flame','Activities')};
+ const prev=[...Array(7)].map((_,i)=>gDay(ds(addD(n,-i-1)))).filter(Boolean);
+ const av=k=>{const v=prev.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+ const tr=(v,a,good)=>{if(v==null||a==null)return'';const d=Math.round((v-a)*10)/10;if(!d)return`<small>= ${L('7-day avg','media 7 días')}</small>`;const up=d>0,ok=good==='down'?!up:up;return `<small style="color:${ok?'#6ee7b7':'#ffb37a'}">${up?'▲':'▼'} ${Math.abs(d)} ${L('vs 7-day avg','vs media 7 días')}</small>`};
+ const tile=(lb,v,u,x)=>`<div class="gt"><span class="mono">${T(lb)}</span><b>${v!=null?v:'–'}${u&&v!=null?`<span class="gu">${u}</span>`:''}</b>${x||''}</div>`;
+ const bb=gt&&gt.bodyBatteryMax!=null?gt.bodyBatteryMax:null;
+ const health=`<section class="c">${hd('pulse','Health',S.garmin.last?new Date(S.garmin.last).toLocaleTimeString(LANG,{hour:'2-digit',minute:'2-digit'}):'')}
+  <div class="gg g3t">${tile('Resting HR',gt&&gt.restingHR,'bpm',tr(gt&&gt.restingHR,av('restingHR'),'down'))}${tile('Sleep score',gt&&gt.sleepScore,'',tr(gt&&gt.sleepScore,av('sleepScore'),'up'))}${tile('Body Battery',bb,'',gt&&gt.bodyBatteryMin!=null?`<small>min ${gt.bodyBatteryMin}${gt.bodyBatteryCharged!=null?` · +${gt.bodyBatteryCharged}`:''}</small>`:'')}</div>
+  ${bb!=null?`<div class="bar"><i style="width:${bb}%"></i></div>`:''}
+  ${S.garmin.err?`<div class="mono" style="color:#ff8a7a">${esc(S.garmin.err)}</div>`:''}</section>`;
+ const sd=[...Array(7)].map((_,i)=>ds(addD(n,i-6))),sv=sd.map(d=>(gDay(d)&&gDay(d).steps)||0),st=gt&&gt.steps,sg=(gt&&gt.stepGoal)||8000,mx=Math.max(sg,...sv);
+ const steps=`<section class="c">${hd('run','Steps',L(`goal ${sg.toLocaleString(LANG)}`,`meta ${sg.toLocaleString(LANG)}`))}
+  <div class="num">${st!=null?st.toLocaleString(LANG):'–'}</div>
+  <div class="bar"><i style="width:${st?Math.min(100,st/sg*100):0}%"></i></div>
+  <div class="mono">${gt&&gt.distanceKm!=null?gt.distanceKm+' km':''}${gt&&gt.floors!=null?` · ${gt.floors} ${L('floors','pisos')}`:''}${gt&&gt.activeCalories!=null?` · ${gt.activeCalories} kcal`:''}</div>
+  <div class="bw" style="height:50px">${sv.map((v,i)=>`<i class="${i===6?'on':''}" style="height:${mx?v/mx*100:0}%" title="${v}"></i>`).join('')}<div class="gl" style="bottom:${mx?sg/mx*100:0}%"></div></div>
+  <div class="bl">${sd.map(d=>DOW[pd(d).getDay()][0].toUpperCase()).join('</span><span>').replace(/^/,'<span>')}</span></div></section>`;
+ const wkStart=ds(addD(n,-((n.getDay()+6)%7))),wa=(S.gact||[]).filter(a=>a.date>=wkStart),km=Math.round(wa.reduce((s,a)=>s+(a.distanceKm||0),0)*10)/10,mins=wa.reduce((s,a)=>s+(a.durationMin||0),0);
+ const acts=`<section class="c">${hd('flame','Activities',L(`${wa.length} this week`,`${wa.length} esta semana`))}
+  <div class="mono">${km?km+' km · ':''}${mins} min ${L('this week','esta semana')}</div>
+  <div>${(S.gact||[]).slice(0,4).map(a=>{const d=pd(a.date),k=dayDiff(a.date,T0);return `<div class="act"><span class="ic">${ic(KICO[a.kind]||'pulse')}</span><div><b class="u">${esc(a.name||a.type)}</b><div class="mono">${k===0?T('Today'):k===-1?T('Yesterday'):`${DOW[d.getDay()]} ${d.getDate()}`}${a.time?' '+fmtT(a.time):''}${a.distanceKm?' · '+a.distanceKm+' km':''}${a.durationMin?' · '+a.durationMin+' min':''}${a.paceMinKm&&a.kind==='run'?' · '+Math.floor(a.paceMinKm)+':'+pad(Math.round(a.paceMinKm%1*60))+'/km':''}${a.avgHR?' · '+a.avgHR+' bpm':''}</div></div></div>`}).join('')||`<p class="mono">${T('No activities yet.')}</p>`}</div></section>`;
+ return {health,steps,acts};
+}
 /* ---------- garmin ---------- */
 let gBusy=false;
 async function gSync(quiet){
@@ -896,7 +923,7 @@ function gAuto(){if(S.garmin&&S.garmin.key&&(!S.garmin.last||Date.now()-S.garmin
 setInterval(gAuto,10*60e3);
 const gDay=d=>(S.gd&&S.gd[d])||null;
 const gInt=d=>{const g=gDay(d);return g?(g.intensityModerate||0)+2*(g.intensityVigorous||0):0};
-const sleepOf=d=>S.sleep[d]!=null?S.sleep[d]:(gDay(d)&&gDay(d).sleepSeconds?Math.round(gDay(d).sleepSeconds/900)/4:null);
+const sleepOf=d=>gDay(d)&&gDay(d).sleepSeconds?Math.round(gDay(d).sleepSeconds/900)/4:(S.sleep[d]!=null?S.sleep[d]:null);
 const moveOf=d=>Math.max(mv(d),gInt(d));
 function render(){
  const v=VIEWS();if(!v.some(x=>x[0]===view))view='today';
@@ -1007,6 +1034,7 @@ const A={
  gconnect(){const k=($('#gkey')||{}).value;if(!k||!k.trim())return toast(T('Paste your Garmin key first'));S.garmin={key:k.trim(),last:null,err:null};save();render();gSync()},
  gsync(){gSync()},
  gdisc(){confirmBox(L('Disconnect Garmin? Your synced days stay.','¿Desconectar Garmin? Los días sincronizados se mantienen.'),T('Disconnect'),()=>{S.garmin=null;save();render();toast(T('Garmin disconnected'))})},
+ go(d){location.hash=d.v},
  calmode(d){calMode=d.m;S.calMode=d.m;save();render()},
  calnav(d){const n=+d.n;if(!n){calDate=today()}else{const x=pd(calDate);if(calMode==='day')calDate=ds(addD(x,n));else if(calMode==='week')calDate=ds(addD(x,7*n));else calDate=ds(new Date(x.getFullYear(),x.getMonth()+n,1))}render()},
  mday(d){calDate=d.d;calMode='day';render()},
