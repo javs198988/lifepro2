@@ -190,6 +190,8 @@ select.f{appearance:none}
 .st b{display:block;font-weight:600}
 .ln{font-size:13px;color:#cfc8c2}
 .ln span{font:11px var(--m);color:var(--mute);margin-right:6px}
+.gbadge{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:7px;border-radius:5px;font:700 10px var(--m);border:1px solid rgba(255,122,46,.5);color:var(--acc2);vertical-align:1px}
+.gbadge.on{background:var(--acc);color:#fff;border-color:var(--acc);box-shadow:0 0 8px rgba(255,90,31,.6)}
 .gg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gt{padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid var(--line);display:grid;gap:2px}
 .gt b{font:30px/1 var(--d)}
@@ -457,7 +459,7 @@ const ES={
 'Garmin connected':'Garmin conectado','Garmin disconnected':'Garmin desconectado','Paste your Garmin key first':'Primero pega tu clave de Garmin','Sign in to connect Garmin':'Inicia sesión para conectar Garmin',
 'Garmin sync needs the web version (lifepro2.vercel.app).':'La sincronización con Garmin necesita la versión web (lifepro2.vercel.app).','Steps':'Pasos','Resting HR':'FC en reposo','Body Battery':'Body Battery','Sleep score':'Puntuación de sueño',
 'Last activity':'Última actividad','Syncing…':'Sincronizando…','No activities yet.':'Aún no hay actividades.','Intensity minutes':'Minutos de intensidad','Open Garmin settings':'Abrir ajustes de Garmin',
-'Erase':'Borrar','Start over':'Empezar de cero'
+'Erase':'Borrar','Habit set to manual':'Hábito en modo manual','Start over':'Empezar de cero'
 };
 const T=s=>LANG==='es'&&ES[s]!=null?ES[s]:s;
 const T_=T,AREA=k=>T(k);
@@ -472,7 +474,7 @@ document.querySelectorAll('#login [data-lang]').forEach(b=>b.addEventListener('c
 
 /* ---------- state ---------- */
 const DEFCATS=()=>LANG==='es'?[{id:'work',n:'Trabajo',c:'#ff5a1f'},{id:'health',n:'Salud',c:'#2dd4bf'},{id:'personal',n:'Personal',c:'#a78bfa'},{id:'family',n:'Familia',c:'#f472b6'}]:[{id:'work',n:'Work',c:'#ff5a1f'},{id:'health',n:'Health',c:'#2dd4bf'},{id:'personal',n:'Personal',c:'#a78bfa'},{id:'family',n:'Family',c:'#f472b6'}];
-const DEFHAB=()=>(LANG==='es'?['Moverme 30 minutos','Leer antes de dormir','Móvil fuera a las 10','Planear el día siguiente']:['Move for 30 minutes','Read before bed','Phone down by 10','Plan tomorrow']).map(n=>({id:uid(),n,log:{}}));
+const DEFHAB=()=>(LANG==='es'?['Moverme 30 minutos','Leer antes de dormir','Móvil fuera a las 10','Planear el día siguiente']:['Move for 30 minutes','Read before bed','Phone down by 10','Plan tomorrow']).map((n,i)=>({id:uid(),n,log:{},auto:i===0?{type:'intensity',val:30}:null}));
 const DEFCHIPS=()=>LANG==='es'?['llamar a mamá sáb 10am','caminar todos los días 6pm','gym 7am por 45 min #Salud']:['call Mom sat 10am','walk every day 6pm','gym 7am for 45 min #Health'];
 function blank(keep){
  return {v:1,ts:0,sample:false,lang:LANG,name:keep?.name||'',birth:keep?.birth||'',goals:keep?.goals||{water:8,sleep:8,move:30,read:20},book:keep?.book||'',word:keep?.word||'',yearGoal:keep?.yearGoal||'',
@@ -484,7 +486,7 @@ const FB=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&!/PASTE/.test
 let LK=FB?null:'lifepro2.v1';
 const loadLocal=k=>{try{const x=JSON.parse(localStorage.getItem(k));return x&&x.v===1?x:null}catch(e){return null}};
 let S=(LK&&loadLocal(LK))||blank();
-function migrate(){if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
+function migrate(){if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
 migrate();
 let docRef=null,dbOk=false,saveT=null,sync=FB?'Saved in this browser · sign in to sync':'Saved in this browser';
 function save(){
@@ -510,12 +512,25 @@ function pct(d){
  if(d!==today()&&S.hist[d]!=null)return S.hist[d];
  const p=[],ev=dayEvents(d).filter(e=>e.time);
  if(ev.length)p.push(ev.filter(e=>e.done).length/ev.length);
- if(S.habits.length)p.push(S.habits.filter(h=>h.log[d]).length/S.habits.length);
+ if(S.habits.length)p.push(S.habits.filter(h=>hDoneOn(h,d)).length/S.habits.length);
  p.push(Math.min(1,(S.water[d]||0)/S.goals.water),Math.min(1,moveOf(d)/S.goals.move));
  const t=S.top3[d];if(t&&t.length)p.push(t.filter(x=>x.d).length/t.length);
  return p.reduce((a,b)=>a+b,0)/p.length;
 }
-function streakOf(h){let d=new Date(),s=0;if(!h.log[ds(d)])d=addD(d,-1);while(h.log[ds(d)]){s++;d=addD(d,-1)}return s}
+const AUTO={
+ intensity:{en:'Intensity minutes ≥',es:'Minutos de intensidad ≥',unit:'min',def:30},
+ steps:{en:'Steps ≥',es:'Pasos ≥',unit:'',def:8000},
+ activity:{en:'Any Garmin activity',es:'Cualquier actividad en Garmin'},
+ run:{en:'A run',es:'Una carrera'},strength:{en:'A strength workout',es:'Un entreno de fuerza'},walk:{en:'A walk or hike',es:'Una caminata'},ride:{en:'A ride',es:'Una salida en bici'},swim:{en:'A swim',es:'Una sesión de natación'},
+ sleep:{en:'Sleep ≥',es:'Sueño ≥',unit:'h',def:7}};
+function autoMet(h,d){const a=h.auto;if(!a||!a.type)return false;const g=gDay(d);
+ if(a.type==='intensity')return gInt(d)>=(+a.val||S.goals.move);
+ if(a.type==='steps')return !!(g&&g.steps!=null&&g.steps>=(+a.val||g.stepGoal||8000));
+ if(a.type==='sleep'){const s=g&&g.sleepSeconds;return !!(s&&s/3600>=(+a.val||7))}
+ const acts=(S.gact||[]).filter(x=>x.date===d);return a.type==='activity'?acts.length>0:acts.some(x=>x.kind===a.type)}
+const hDoneOn=(h,d)=>!(h.off&&h.off[d])&&(!!h.log[d]||autoMet(h,d));
+const autoLabel=a=>{if(!a||!a.type)return'';const m=AUTO[a.type];if(!m)return'';return L(m.en,m.es)+(m.unit!=null?' '+(+a.val||m.def).toLocaleString(LANG)+(m.unit?' '+m.unit:''):'')};
+function streakOf(h){let d=new Date(),s=0;if(!hDoneOn(h,ds(d)))d=addD(d,-1);while(hDoneOn(h,ds(d))){s++;d=addD(d,-1)}return s}
 const AREAS=['Health','Career','Love','Fun','Mind','Money','Family','Growth'];
 const wkeys=W=>[...AREAS.filter(k=>k in W),...Object.keys(W).filter(k=>!AREAS.includes(k))];
 const MARKS=[3,7,14,21,30,45,60,90,120,180,270,365,500,730,1000];
@@ -586,7 +601,7 @@ function vToday(){
  const sd=[...Array(7)].map((_,i)=>ds(addD(n,i-6))),sv=sd.map(d=>sleepOf(d)||0),known=sv.filter(Boolean),avg=known.length?(known.reduce((a,b)=>a+b,0)/known.length).toFixed(1):'–';
  const groups=[['Anytime',e=>!e.time],['Morning',e=>e.time&&e.time<'12:00'],['Afternoon',e=>e.time>='12:00'&&e.time<'17:00'],['Evening',e=>e.time>='17:00']];
  const planHTML=groups.map(([gname,f])=>{const l=ev.filter(f);if(!l.length)return'';return `<div class="plan-g">${gname}</div>`+l.map(e=>`<button class="pl ${e.done?'dn on':''} ${next&&next.id===e.id?'nx':''}" data-act="evt" data-id="${e.id}"><span class="tm">${fmtT(e.time)}</span><span class="dt" style="${ccss(e.cat)}"></span><span><b>${esc(e.t)}</b>${e.sub?`<small>${esc(e.sub)}</small>`:''}</span>${CK}</button>`).join('')}).join('')||'<p class="mono">Nothing planned yet.</p>';
- const hDone=S.habits.filter(h=>h.log[T]).length;
+ const hDone=S.habits.filter(h=>hDoneOn(h,T)).length;
  const line=S.lines.find(l=>l.d===T);
  const lines=S.lines.filter(l=>l.d!==T).slice(0,3);
  const open=S.todos.filter(t=>!t.d).length;
@@ -631,7 +646,7 @@ function vToday(){
  ${gi?`<div class="mono">Garmin: ${gi} min ${L('of intensity today','de intensidad hoy')}${mv(T)?L(` · logged here: ${mv(T)} min`,` · registrado aquí: ${mv(T)} min`):''}</div>`:''}
 </section>
 <section class="c">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
- <div>${S.habits.map(h=>{const on=!!h.log[T];return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}">${esc(h.n)}</button><span class="dots">${[...Array(7)].map((_,i)=>`<i class="${h.log[ds(addD(n,i-6))]?'on':''}"></i>`).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
+ <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc(L('Auto from Garmin: ','Automático con Garmin: ')+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${L('Automatic with Garmin','Automático con Garmin')}">G</span>`:''}</button><span class="dots">${[...Array(7)].map((_,i)=>`<i class="${hDoneOn(h,ds(addD(n,i-6)))?'on':''}"></i>`).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
  <input class="f" style="padding:7px 10px" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
 </section>
 <section class="c">${hd('book','Reading',L(`goal ${g.read} pages`,`meta ${g.read} páginas`))}
@@ -644,13 +659,13 @@ function vToday(){
  <div class="mono">Mood</div><div class="ck">${MOOD.map((l,i)=>`<button class="${S.mood[T]===i?'on':''}" data-act="mood" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
  <div class="mono">Energy</div><div class="ck">${EN.map((l,i)=>`<button class="${S.energy[T]===i?'on':''}" data-act="energy" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
 </section>
-${S.garmin&&S.garmin.key?(()=>{const la=S.gact[0],st=gt&&gt.steps,sg=gt&&gt.stepGoal;const tile=(lb,v,u)=>`<div class="gt"><span class="mono">${T(lb)}</span><b>${v!=null&&v!==''?v:'–'}</b>${u?`<small>${u}</small>`:''}</div>`;return `<section class="c">${hd('run','Garmin',S.garmin.last?(LANG==='es'?'act. ':'upd. ')+new Date(S.garmin.last).toLocaleTimeString(LANG,{hour:'2-digit',minute:'2-digit'}):'')}
+${S.garmin&&S.garmin.key?(()=>{const la=S.gact[0],st=gt&&gt.steps,sg=gt&&gt.stepGoal;const tile=(lb,v,u)=>`<div class="gt"><span class="mono">${T_(lb)}</span><b>${v!=null&&v!==''?v:'–'}</b>${u?`<small>${u}</small>`:''}</div>`;return `<section class="c">${hd('run','Garmin',S.garmin.last?(LANG==='es'?'act. ':'upd. ')+new Date(S.garmin.last).toLocaleTimeString(LANG,{hour:'2-digit',minute:'2-digit'}):'')}
  <div class="gg">${tile('Steps',st!=null?st.toLocaleString(LANG):null,sg?'/ '+sg.toLocaleString(LANG):'')}${tile('Resting HR',gt&&gt.restingHR,'bpm')}${tile('Body Battery',gt&&gt.bodyBatteryMax!=null?gt.bodyBatteryMax:null,gt&&gt.bodyBatteryMin!=null?'min '+gt.bodyBatteryMin:'')}${tile('Sleep score',gt&&gt.sleepScore,gt&&gt.sleepSeconds?Math.floor(gt.sleepSeconds/3600)+'h '+pad(Math.round(gt.sleepSeconds%3600/60))+'m':'')}</div>
  ${st!=null&&sg?`<div class="bar"><i style="width:${Math.min(100,st/sg*100)}%"></i></div>`:''}
- <div class="mono">${T('Last activity')}</div>
- ${la?`<div class="row" style="gap:10px"><span class="ic">${ic('run')}</span><div><b class="u">${esc(la.name||la.type)}</b><div class="mono">${esc(la.date)}${la.distanceKm?' · '+la.distanceKm+' km':''}${la.durationMin?' · '+la.durationMin+' min':''}${la.avgHR?' · '+la.avgHR+' bpm':''}</div></div></div>`:`<div class="mono">${T('No activities yet.')}</div>`}
+ <div class="mono">${T_('Last activity')}</div>
+ ${la?`<div class="row" style="gap:10px"><span class="ic">${ic('run')}</span><div><b class="u">${esc(la.name||la.type)}</b><div class="mono">${esc(la.date)}${la.distanceKm?' · '+la.distanceKm+' km':''}${la.durationMin?' · '+la.durationMin+' min':''}${la.avgHR?' · '+la.avgHR+' bpm':''}</div></div></div>`:`<div class="mono">${T_('No activities yet.')}</div>`}
  ${S.garmin.err?`<div class="mono" style="color:#ff8a7a">${esc(S.garmin.err)}</div>`:''}
- <button class="link" style="align-self:flex-start" data-act="gsync">${T('Sync now')}</button>
+ <button class="link" style="align-self:flex-start" data-act="gsync">${T_('Sync now')}</button>
 </section>`})():''}
 <section class="c">${hd('inbox','To-do list',L(`${open} open`,`${open} por hacer`))}
  <input class="f" style="padding:7px 10px" data-enter="todoadd" placeholder="Add a thing with no date yet" aria-label="Add a to-do">
@@ -842,7 +857,8 @@ function vMe(){
  <input class="f" data-enter="yladd" placeholder="Add a step toward the goal" aria-label="Add year step">
 </section>
 <section class="c">${hd('rep','Habits & streaks')}
- <div>${S.habits.map(h=>`<div class="ml"><span>${esc(h.n)}</span><button class="x" data-act="habitdel" data-id="${h.id}" aria-label="Delete habit">${ic('x')}</button></div>`).join('')}</div>
+ <div>${S.habits.map(h=>`<div class="ml"><span>${esc(h.n)}${h.auto&&h.auto.type?`<small class="mono" style="display:block;color:var(--acc2)">G · ${esc(autoLabel(h.auto))}</small>`:''}</span><button class="pill" style="min-height:30px;padding:0 10px;font-size:12px" data-act="habitauto" data-id="${h.id}">${h.auto&&h.auto.type?L('Auto','Auto'):L('Make auto','Automatizar')}</button><button class="x" data-act="habitdel" data-id="${h.id}" aria-label="Delete habit">${ic('x')}</button></div>`).join('')}</div>
+ <div class="mono">${L('Auto habits tick themselves from your Garmin data. Tap a habit to override for the day.','Los hábitos automáticos se marcan solos con tus datos de Garmin. Toca uno para corregirlo ese día.')}</div>
  <input class="f" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
  <div>${S.streaks.map(s=>`<div class="ml"><span>${esc(s.n)}</span><button class="x" data-act="sdel" data-id="${s.id}" aria-label="Delete streak">${ic('x')}</button></div>`).join('')}</div>
  <input class="f" data-enter="sadd" placeholder="Add a streak, e.g. No soda" aria-label="Add a streak">
@@ -955,7 +971,16 @@ const A={
  evt(d){const e=S.ev.find(x=>x.id===d.id),T=today();if(!e)return;e.dn=e.dn||{};if(e.dn[T])delete e.dn[T];else e.dn[T]=true;save();render()},
  t3(d){const t=S.top3[today()];if(t&&t[d.i]){t[d.i].d=!t[d.i].d;save();render()}},
  t3del(d){const t=S.top3[today()];if(t){t.splice(+d.i,1);save();render()}},
- habit(d){const h=S.habits.find(x=>x.id===d.id),T=today();if(!h)return;if(h.log[T])delete h.log[T];else h.log[T]=true;save();render()},
+ habit(d){const h=S.habits.find(x=>x.id===d.id),T=today();if(!h)return;h.off=h.off||{};
+  if(hDoneOn(h,T)){delete h.log[T];if(autoMet(h,T))h.off[T]=true}else{delete h.off[T];if(!autoMet(h,T))h.log[T]=true}save();render()},
+ habitauto(d){const h=S.habits.find(x=>x.id===d.id);if(!h)return;const a=h.auto||{},types=Object.keys(AUTO);
+  modal(`<div class="lb">${esc(h.n)}</div><p class="mono" style="margin:0">${L('Tick this habit automatically when Garmin shows:','Marcar este hábito automáticamente cuando Garmin muestre:')}</p>
+  <div class="cl" id="ha">${['',...types].map(t=>{const m=AUTO[t];return `<label class="li" style="cursor:pointer"><input type="radio" name="hat" value="${t}" ${(a.type||'')===t?'checked':''} style="accent-color:#ff5a1f;width:18px;height:18px"><span class="t">${t?L(m.en,m.es):L('Off (manual only)','Desactivado (solo manual)')}</span>${m&&m.unit!=null?`<input class="f" type="number" data-v="${t}" value="${a.type===t&&a.val?a.val:m.def}" min="0" step="${t==='sleep'?0.5:t==='steps'?500:5}" style="width:110px;padding:6px 10px"><span class="mono">${m.unit}</span>`:''}</label>`}).join('')}</div>
+  ${S.garmin&&S.garmin.key?'':`<div class="mono" style="color:#ffb37a">${L('Connect Garmin in Me for this to work.','Conecta Garmin en Perfil para que funcione.')}</div>`}
+  <div class="row"><span class="sp"></span><button class="pill" data-x>${T_('Cancel')}</button><button class="cta" style="align-self:auto" data-y>${T_('Save')}</button></div>`,(o,c)=>{
+   o.querySelector('[data-x]').onclick=c;
+   o.querySelector('[data-y]').onclick=()=>{const t=(o.querySelector('input[name=hat]:checked')||{}).value||'';const vi=o.querySelector(`[data-v="${t}"]`);
+    h.auto=t?{type:t,val:vi?+vi.value||AUTO[t].def:null}:null;save();c();render();toast(t?L('Automatic: ','Automático: ')+autoLabel(h.auto):L('Habit set to manual','Hábito en modo manual'))}})},
  habitdel(d){const h=S.habits.find(x=>x.id===d.id);confirmBox(L(`Delete the habit "${h?.n}" and its history?`,`¿Borrar el hábito "${h?.n}" y su historial?`),'Delete',()=>{S.habits=S.habits.filter(x=>x.id!==d.id);save();render()})},
  mood(d){const T=today();S.mood[T]=S.mood[T]===+d.i?null:+d.i;save();render()},
  energy(d){const T=today();S.energy[T]=S.energy[T]===+d.i?null:+d.i;save();render()},
