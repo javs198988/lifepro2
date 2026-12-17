@@ -1,18 +1,26 @@
 # Life pro 2.0
 
-Personal planner dashboard: Today, To-do, Calendar (day / week / month), year wheel, notes and settings.
-Static site (one `index.html`), deployed on Vercel, data synced to Firebase.
+Personal planner: Today dashboard, To-do, Calendar (day / week / month), year wheel, notes and profile.
+Static site (`index.html`) + one serverless function (`api/garmin.js`), deployed on Vercel. Data in Firebase.
 
-## How data is stored
-- Without signing in: the browser's localStorage.
-- Signed in with Google: Firestore document `lifepro2/{uid}` in the same Firebase project as Lifepro 1.0.
-  Changes sync live between devices; the newest version wins.
+## Login and data
+- The app opens with a login screen (email + password, or Google). Accounts live in Firebase Authentication.
+- Each user's data is one private Firestore document: `lifepro2/{uid}`. New accounts start empty.
+- Changes sync live between devices; the newest version wins. A copy is cached in the browser per user.
 
-## Setup
-1. Fill `firebase-config.js` with the web app config from Firebase console → Project settings.
-2. Firebase console → Authentication → Sign-in method → enable **Google**.
-3. Authentication → Settings → Authorized domains → add the Vercel domain (e.g. `lifepro-2.vercel.app`).
+## Language
+English and Spanish (Me → Language, or the ES/EN switch on the login screen). Quick add understands both,
+e.g. `gym every mon wed 7am #Health` or `gym cada lun mié 7:00 #Salud`.
+
+## Garmin
+Me → Garmin → paste your personal API key (connect.garmin.com → Settings → Personal API token).
+The key is saved in your private Firestore document and sent only to `/api/garmin`, which checks your
+Firebase login and reads steps, sleep, resting HR, Body Battery and activities from Garmin's personal API.
+
+## Firebase setup (project lifepro-609ed)
+1. Authentication → Sign-in method → enable **Email/Password** (and **Google** if you want it).
+2. Authentication → Users → Add user (or use "Create account" on the login screen).
+3. Authentication → Settings → Authorized domains → add the Vercel domain.
 4. Firestore → Rules → add the `lifepro2/{userId}` block from `firestore.rules`.
-5. Vercel → Add New → Project → import this repo. Framework preset: **Other**, no build command, output directory `.`.
 
-Every push to `main` redeploys automatically.
+Every push to `main` redeploys automatically on Vercel.
