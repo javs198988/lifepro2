@@ -14,6 +14,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 .scroll{overflow-x:auto}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -898,6 +899,17 @@ window.addEventListener('hashchange',route);
 route();
 setInterval(()=>{const a=document.activeElement;if(document.querySelector('.ov'))return;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return tick();if(!drag)render()},60000);
 
+(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||(window.claude&&window.claude.use&&!window.FIREBASE_CONFIG))return;
+ const h={s:[],p:[],f:[]};let r=null;
+ dict={start(){r=new SR();r.lang=navigator.language||'es-ES';r.interimResults=true;r.continuous=true;
+   r.onresult=ev=>{let fin='',part='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;ev.results[i].isFinal?fin+=t:part+=t}if(part)h.p.forEach(f=>f({text:part}));if(fin)h.f.forEach(f=>f({text:fin}))};
+   r.onend=()=>h.s.forEach(f=>f({state:'idle'}));r.onerror=()=>h.s.forEach(f=>f({state:'idle'}));r.start();h.s.forEach(f=>f({state:'listening'}));return Promise.resolve()},
+  stop(){r&&r.stop();return Promise.resolve()},onState(f){h.s.push(f)},onPartial(f){h.p.push(f)},onFinal(f){h.f.push(f)}};
+ let base='';
+ dict.onState(({state})=>{listening=state==='listening';const b=$('#mic');if(b){b.classList.toggle('p',listening);b.setAttribute('aria-label',listening?'Stop dictation':'Dictate')}if(listening){const t=$('#dump');base=t?t.value.replace(/\s*$/,''):S.dump}});
+ dict.onPartial(({text})=>{const t=$('#dump');if(t)t.value=(base?base+'\n':'')+text});
+ dict.onFinal(({text})=>{base=(base?base+'\n':'')+text.trim();S.dump=base;const t=$('#dump');if(t)t.value=base;save()});
+ const m=$('#mic');if(m)m.hidden=false})();
 (async()=>{try{
  const c=window.claude;if(!c||!c.use||window.FIREBASE_CONFIG)return;
  c.use('dictation').then(d=>{if(!d)return;dict=d;const m=$('#mic');if(m)m.hidden=false;
