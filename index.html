@@ -224,6 +224,16 @@ select.f{appearance:none}
 .pill2.garmin{background:rgba(45,212,191,.15);color:#5dcaa5}.pill2.yt{background:rgba(255,90,31,.18);color:#ffb37a}
 .mhead{background:none;border:0;box-shadow:none;padding:6px 0 0;backdrop-filter:none}
 .qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mc2{padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);display:grid;gap:6px}
+.mc2 b{font-size:13.5px}
+.mb{position:relative;height:84px;display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end}
+.mbc{height:100%;display:flex;align-items:flex-end}.mbc.qe{border-right:1px dashed rgba(255,255,255,.12);padding-right:2px}
+.mbc i{display:block;width:100%;border-radius:4px 4px 2px 2px}
+.mbc i.s{background:#3a3431}.mbc i.r{background:linear-gradient(#ffb070,var(--acc))}.mbc i.r.ok{box-shadow:0 0 10px rgba(255,90,31,.55)}
+.mbl{position:absolute;left:0;right:0;border-top:2px dashed rgba(200,192,186,.45);z-index:1;pointer-events:none}
+.mbx{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;text-align:center;font:10px var(--m);color:var(--mute)}
+.mq{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font:11.5px var(--m);color:#d9d2cc}.mq small{color:var(--mute)}.mq .dim{color:var(--dim)}
 .q{border-top:3px solid #3a3431;padding-top:8px;font-size:12.5px;color:var(--mute);display:grid;gap:2px}
 .q b{color:var(--ink);font-size:14px}.q.on{border-color:var(--acc);color:#d9d2cc}.q.past{border-color:#6f7688}
 @media(max-width:640px){.qs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -524,7 +534,7 @@ const FB=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&!/PASTE/.test
 let LK=FB?null:'lifepro2.v1';
 const loadLocal=k=>{try{const x=JSON.parse(localStorage.getItem(k));return x&&x.v===1?x:null}catch(e){return null}};
 let S=(LK&&loadLocal(LK))||blank();
-function migrate(){if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
+function migrate(){if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
 migrate();
 let docRef=null,dbOk=false,saveT=null,sync=FB?'Saved in this browser · sign in to sync':'Saved in this browser';
 function save(){
@@ -927,7 +937,8 @@ function vMe(){
 function DEFMETAS(){return [
  {id:'yt',kind:'yt',target:10000,mission:true},
  {id:'run',kind:'run_km',target:1000},{id:'gym',kind:'gym_days',target:180},{id:'act',kind:'active_days',target:300},
- {id:'vo2',kind:'vo2',target:45},{id:'books',kind:'books',target:6},{id:'income',kind:'income',target:3000}]}
+ {id:'vo2',kind:'vo2',target:45},{id:'books',kind:'books',target:6},{id:'income',kind:'income',target:3000},...NEWMETAS()]}
+function NEWMETAS(){return [{id:'trips',kind:'manual',title:L('Trips','Viajes'),cat:'Personal',target:2,log:[]},{id:'dates',kind:'manual',title:L('Dates','Citas'),cat:'Personal',target:12,log:[]},{id:'races',kind:'manual',title:L('Official races','Carreras oficiales'),cat:L('Health','Salud'),target:4,log:[]}]}
 const MK={
  yt:{t:()=>L('YouTube subscribers','Suscriptores en YouTube'),u:'',src:'yt',cat:'Tecno Nómadas',level:true},
  run_km:{t:()=>L('Run','Correr'),u:'km',src:'garmin',cat:L('Health','Salud')},
@@ -936,7 +947,7 @@ const MK={
  vo2:{t:()=>'VO₂ '+L('max','máx'),u:'',src:'garmin',cat:L('Health','Salud'),level:true},
  books:{t:()=>L('Books read','Libros leídos'),u:L('books','libros'),src:'app',cat:'Personal'},
  income:{t:()=>L('Monthly income','Ingreso mensual'),u:'$',src:'manual',cat:L('Money','Dinero'),level:true},
- manual:{t:m=>m.title||L('Goal','Meta'),u:'',src:'manual',cat:L('Personal','Personal')}};
+ manual:{t:m=>m.title||L('Goal','Meta'),u:'',src:'manual',cat:'Personal'}};
 const MY=()=>NY(),MYs=()=>MY()+'-01-01',MYe=()=>MY()+'-12-31';
 const inY=d=>d>=MYs()&&d<=MYe();
 const nf=v=>v==null?'–':(+v).toLocaleString(LANG,{maximumFractionDigits:v%1?1:0});
@@ -951,11 +962,11 @@ function metaVal(m){
   case 'books':return (S.booksDone||[]).filter(b=>inY(b.d)).length;
   case 'income':{const a=incomeAvg();return a?Math.round(a.v):null}
   case 'yt':return S.yt&&S.yt.subs!=null?S.yt.subs:null;
-  default:return +m.val||0}}
+  default:return (+m.val||0)+(m.log||[]).filter(x=>inY(x.d)).reduce((s,x)=>s+(+x.n||1),0)}}
 function metaPace(m,v){
  const s=pd(MYs()),e=pd(MYe()),n=pd(today()),tot=(e-s)/864e5+1,el=Math.max(0,Math.min(1,((n-s)/864e5+1)/tot)),wl=Math.max(1,Math.ceil((e-n)/864e5/7));
  const K=MK[m.kind]||MK.manual;
- const rate=(left,weeks)=>{const w=left/weeks;return w>=1?`${nf(Math.ceil(w))}/${L('week','semana')}`:`${nf(Math.ceil(w*52/12))}/${L('month','mes')}`};
+ const rate=(left,weeks)=>{const w=left/weeks,mo=w*52/12;return w>=1?`${nf(Math.ceil(w))}/${L('week','semana')}`:mo>=1?`${nf(Math.ceil(mo))}/${L('month','mes')}`:`1 ${L('every','cada')} ${Math.max(2,Math.round(1/mo))} ${L('months','meses')}`};
  const lvl=m.kind==='vo2'||m.kind==='income';
  if(v==null&&!lvl)return{txt:L('No data yet','Sin datos todavía'),c:'var(--mute)'};
  if(today()<MYs()&&!lvl)return{txt:L(`Starts Jan 1 · pace ${rate(m.target-(m.kind==='yt'?(v||0):0),52)}`,`Empieza el 1 de enero · ritmo ${rate(m.target-(m.kind==='yt'?(v||0):0),52)}`),c:'var(--mute)'};
@@ -967,26 +978,51 @@ function metaPace(m,v){
 const SRC={garmin:()=>L('Garmin auto','Garmin auto'),app:()=>L('From the app','Desde la app'),manual:()=>L('Manual','Manual'),yt:()=>L('Weekly check','Revisión semanal')};
 function metaCard(m,big){
  const K=MK[m.kind]||MK.manual,v=metaVal(m),base=m.kind==='yt'?((S.yt&&S.yt.base)||0):0,pr=v==null?0:Math.max(0,Math.min(1,m.kind==='yt'?(v-0)/m.target:v/m.target)),pc=metaPace(m,v);
- const title=m.kind==='manual'?esc(m.title):`${K.t(m)} ${nf(m.target)}${K.u&&K.u!=='$'?' '+K.u:K.u==='$'?' $':''}`;
+ const title=m.kind==='manual'?`${esc(m.title)} ${nf(m.target)}`:`${K.t(m)} ${nf(m.target)}${K.u&&K.u!=='$'?' '+K.u:K.u==='$'?' $':''}`;
  const extra=m.kind==='income'?`<button class="link" data-act="income">${L('Log income','Registrar ingreso')}</button>${incomeAvg()?`<span class="mono">${L(`avg of last ${incomeAvg().n} months`,`media de los últimos ${incomeAvg().n} meses`)}</span>`:''}`
   :m.kind==='books'?`<button class="link" data-act="bookdone">${L('I finished a book','Terminé un libro')}</button>`
-  :m.kind==='manual'?`<button class="link" data-act="mplus" data-id="${m.id}">${L('Log progress','Registrar avance')}</button>`
+  :m.kind==='manual'?`<button class="link" data-act="mplus" data-id="${m.id}">${L('Log +1','Registrar +1')}</button>`
   :m.kind==='yt'?`<span class="mono">${S.yt&&S.yt.date?L('Checked ','Revisado el ')+esc(S.yt.date):''}</span><button class="link" data-act="ytset">${L('Update','Actualizar')}</button>`:'';
  return `<div class="c meta ${big?'mission s3':''}" ${big?'':`data-act="medit" data-id="${m.id}" role="button" tabindex="0"`}>
-  <div class="row"><span class="lb" ${big?'style="color:#ffb37a"':''}>${big?L('Mission of the year','Misión del año'):esc(K.cat)}</span><span class="sp"></span><span class="pill2 ${K.src}">${SRC[K.src]()}</span>${big?`<button class="x" data-act="medit" data-id="${m.id}" aria-label="${L('Edit','Editar')}">${ic('pen')}</button>`:''}</div>
+  <div class="row"><span class="lb" ${big?'style="color:#ffb37a"':''}>${big?L('Mission of the year','Misión del año'):esc(m.cat||K.cat)}</span><span class="sp"></span><span class="pill2 ${K.src}">${SRC[K.src]()}</span>${big?`<button class="x" data-act="medit" data-id="${m.id}" aria-label="${L('Edit','Editar')}">${ic('pen')}</button>`:''}</div>
   <div class="mrow"><span class="mt2">${title}</span><span class="sp"></span><span class="mv">${m.kind==='income'&&v!=null?'$':''}${nf(v)}</span><span class="mono">/ ${m.kind==='income'?'$':''}${nf(m.target)}${K.u&&K.u!=='$'?' '+K.u:''}</span></div>
   <div class="bar"><i style="width:${pr*100}%"></i></div>
   <div class="row wrap" style="gap:6px 12px;font-size:12.5px"><span style="color:${pc.c}">${pc.txt}</span><span class="mono">${Math.round(pr*100)}%</span><span class="sp"></span>${extra}<span class="mono">${L('Dec 31','31 dic')} ${MY()}</span></div>
  </div>`}
-function metaQ(){
- const Q=[1,2,3,4],qs=Q.map(q=>({q,end:`${MY()}-${['03-31','06-30','09-30','12-31'][q-1]}`})),cur=today()<MYs()?0:Math.min(4,Math.floor((pd(today()).getMonth())/3)+1);
- const ms=(S.metas||[]).filter(m=>['yt','run_km','gym_days','active_days','books'].includes(m.kind));
- const short={yt:L('subs','subs'),run_km:'km',gym_days:'gym',active_days:L('active days','días act.'),books:L('books','libros')};
- return `<section class="c s3">${hd('flag','Quarterly milestones')}<div class="qs">${qs.map(({q})=>`<div class="q ${q===cur?'on':q<cur?'past':''}"><b>T${q}</b>${ms.map(m=>{const base=m.kind==='yt'?((S.yt&&S.yt.base)||0):0,t=Math.round(base+(m.target-base)*q/4);return `<div>${nf(m.kind==='books'?Math.round(m.target*q/4):t)} ${short[m.kind]}</div>`}).join('')}${q===cur?`<span class="mono" style="color:#6ee7b7">● ${L('current','en curso')}</span>`:''}</div>`).join('')}</div></section>`}
+function monthVals(m){
+ const Y=MY(),G=Object.values(S.gal||{}).filter(a=>inY(a.d)),ym=i=>`${Y}-${pad(i+1)}`,r=[];
+ for(let i=0;i<12;i++){const k=ym(i),inM=d=>d&&d.slice(0,7)===k;let v=0;
+  switch(m.kind){
+   case 'run_km':v=Math.round(G.filter(a=>a.k==='run'&&inM(a.d)).reduce((s,a)=>s+(a.km||0),0)*10)/10;break;
+   case 'gym_days':v=new Set(G.filter(a=>a.k==='strength'&&inM(a.d)).map(a=>a.d)).size;break;
+   case 'active_days':v=new Set(G.filter(a=>inM(a.d)).map(a=>a.d)).size;break;
+   case 'books':v=(S.booksDone||[]).filter(b=>inM(b.d)).length;break;
+   case 'yt':{const H=((S.yt&&S.yt.hist)||[]),last=f=>{const x=H.filter(e=>e.d<=f).pop();return x?x.s:null},end=last(`${k}-31`),prev=last(`${Y}-${pad(i)}-31`.replace(`${Y}-00`,`${Y-1}-12`));v=end!=null&&prev!=null?Math.max(0,end-prev):0;break}
+   case 'manual':v=(m.log||[]).filter(x=>inM(x.d)).reduce((s,x)=>s+(+x.n||1),0);break;
+   default:v=0}
+  r.push(v)}
+ return r}
+function sampleVals(m){let s=0;for(const ch of m.id)s=(s*31+ch.charCodeAt(0))%9973;const mt=(m.target-(m.kind==='yt'?((S.yt&&S.yt.base)||0):0))/12;
+ return [...Array(12)].map((_,i)=>{s=(s*9301+49297)%233280;const f=.55+s/233280*.75;return m.kind==='manual'||m.kind==='books'?(s%3===0?Math.max(1,Math.round(mt*1.6)):Math.round(mt*f*.8)):Math.round(mt*f*10)/10})}
+function metaMonthly(){
+ const ms=(S.metas||[]).filter(m=>['yt','run_km','gym_days','active_days','books','manual'].includes(m.kind));
+ const started=today()>=MYs(),curM=started?Math.min(11,pd(today()).getMonth()):-1,yrDone=today()>MYe();
+ const MON3=MON.map(x=>x.slice(0,1).toUpperCase());
+ const chart=m=>{const real=monthVals(m),smp=sampleVals(m),base=m.kind==='yt'?((S.yt&&S.yt.base)||0):0,mt=(m.target-base)/12,
+   isReal=i=>started&&(yrDone||i<=curM),vals=real.map((v,i)=>isReal(i)?v:smp[i]),mx=Math.max(mt*1.6,...vals,1),K=MK[m.kind]||MK.manual,
+   qSum=q=>real.slice(q*3,q*3+3).reduce((a,b)=>a+b,0),qT=Math.round((m.target-base)/4*10)/10,
+   name=m.kind==='manual'?esc(m.title):m.kind==='yt'?L('New subscribers','Nuevos suscriptores'):K.t(m);
+  return `<div class="mc2"><div class="row"><b>${name}</b><span class="sp"></span><span class="mono">${L('goal/month','meta/mes')} ${nf(Math.round(mt*10)/10)}${K.u&&K.u.length<5?' '+K.u:''}</span></div>
+  <div class="mb"><div class="mbl" style="bottom:${mt/mx*100}%"></div>${vals.map((v,i)=>`<div class="mbc ${i%3===2&&i<11?'qe':''}"><i class="${isReal(i)?'r':'s'} ${isReal(i)&&v>=mt?'ok':''}" style="height:${Math.max(isReal(i)&&!v?0:3,v/mx*100)}%" title="${cap(MONN[i])}: ${nf(v)}${isReal(i)?'':' ('+L('sample','ejemplo')+')'}"></i></div>`).join('')}</div>
+  <div class="mbx">${MON3.map(x=>`<span>${x}</span>`).join('')}</div>
+  <div class="mq">${[0,1,2,3].map(q=>{const qr=started&&(yrDone||q*3<=curM);return `<span class="${qr?'':'dim'}">T${q+1} ${qr?nf(Math.round(qSum(q)*10)/10):'–'}<small>/${nf(qT)}</small></span>`}).join('')}</div></div>`};
+ return `<section class="c s3">${hd('flag',L('Monthly progress','Progreso mensual'),started?'':L('sample data until Jan 1','datos de ejemplo hasta el 1 de enero'))}
+  <div class="stl"><span><i style="background:#ff5a1f"></i>${L('Real','Real')}</span><span><i style="background:#4a4542"></i>${L('Sample (future months)','Ejemplo (meses futuros)')}</span><span><i style="background:none;border-top:2px dashed #8c8580;height:0;width:12px;border-radius:0"></i>${L('Monthly goal','Meta mensual')}</span></div>
+  <div class="mgr">${ms.map(chart).join('')}</div></section>`}
 function vMetas(){
  const ms=S.metas||[],mission=ms.find(m=>m.mission),rest=ms.filter(m=>!m.mission);
  return `<section class="c s3 mhead"><div class="row"><div class="ic" style="width:34px;height:34px">${ic('flag')}</div><h2 class="ptitle" style="font-size:clamp(28px,3.4vw,40px)">${L('Goals','Metas')} ${MY()}</h2><span class="sp"></span>${S.word?`<span class="chip u">${L('Word','Palabra')}: ${esc(S.word)}</span>`:''}<button class="cta" style="align-self:auto" data-act="mnew">${ic('plus')} ${L('New goal','Nueva meta')}</button></div></section>
- ${mission?metaCard(mission,true):''}${rest.map(m=>metaCard(m,false)).join('')}${metaQ()}`}
+ ${mission?metaCard(mission,true):''}${rest.map(m=>metaCard(m,false)).join('')}${metaMonthly()}`}
 /* ---------- health cards (Garmin) ---------- */
 const KICO={run:'run',walk:'run',ride:'run',swim:'drop',strength:'flame',other:'pulse'};
 function healthCards(T0){
@@ -1198,8 +1234,15 @@ const A={
     const tg=+o.querySelector('#mtg').value;if(!(tg>0))return o.querySelector('#mtg').focus();m.target=tg;if(m.kind==='manual')m.title=o.querySelector('#mt').value.trim()||m.title;
     if(o.querySelector('#mmi').checked){S.metas.forEach(x=>x.mission=false);m.mission=true}else m.mission=false;save();c();render()})})},
  mnew(){modal(`<div class="lb">${L('New goal','Nueva meta')}</div><label class="fl"><span>${L('Title','Título')}</span><input class="f" id="mt" placeholder="${L('Publish 50 videos','Publicar 50 vídeos')}"></label><label class="fl"><span>${L('Target number','Número objetivo')}</span><input class="f" type="number" id="mtg" min="1" value="10"></label>
-  <div class="row"><span class="sp"></span><button class="pill" data-x>${L('Cancel','Cancelar')}</button><button class="cta" style="align-self:auto" data-y>${L('Add','Añadir')}</button></div>`,(o,c)=>{o.querySelector('[data-x]').onclick=c;o.querySelector('[data-y]').onclick=()=>{const t=o.querySelector('#mt').value.trim(),tg=+o.querySelector('#mtg').value;if(!t)return o.querySelector('#mt').focus();S.metas.push({id:uid(),kind:'manual',title:t,target:tg>0?tg:10,val:0});save();c();render()}})},
- mplus(d,el,ev){ev&&ev.stopPropagation();const m=S.metas.find(x=>x.id===d.id);if(!m)return;modal(`<div class="lb">${esc(m.title)}</div><label class="fl"><span>${L('Current value','Valor actual')}</span><input class="f" type="number" id="mv" value="${+m.val||0}"></label><div class="row"><span class="sp"></span><button class="pill" data-x>${L('Cancel','Cancelar')}</button><button class="cta" style="align-self:auto" data-y>${L('Save','Guardar')}</button></div>`,(o,c)=>{o.querySelector('[data-x]').onclick=c;o.querySelector('[data-y]').onclick=()=>{m.val=+o.querySelector('#mv').value||0;save();c();render()}})},
+  <div class="row"><span class="sp"></span><button class="pill" data-x>${L('Cancel','Cancelar')}</button><button class="cta" style="align-self:auto" data-y>${L('Add','Añadir')}</button></div>`,(o,c)=>{o.querySelector('[data-x]').onclick=c;o.querySelector('[data-y]').onclick=()=>{const t=o.querySelector('#mt').value.trim(),tg=+o.querySelector('#mtg').value;if(!t)return o.querySelector('#mt').focus();S.metas.push({id:uid(),kind:'manual',title:t,cat:'Personal',target:tg>0?tg:10,log:[]});save();c();render()}})},
+ mplus(d,el,ev){ev&&ev.stopPropagation();const m=S.metas.find(x=>x.id===d.id);if(!m)return;m.log=m.log||[];
+  const list=()=>m.log.filter(x=>inY(x.d)||x.d>=MYs()).sort((a,b)=>b.d.localeCompare(a.d));
+  modal(`<div class="lb">${esc(m.title)} · ${nf(metaVal(m))}/${nf(m.target)}</div>
+  <div class="two"><label class="fl"><span>${L('Date','Fecha')}</span><input class="f" type="date" id="md" value="${today()<MYs()?MYs():today()}"></label><label class="fl"><span>${L('Note (optional)','Nota (opcional)')}</span><input class="f" id="mn" placeholder="${L('e.g. Madrid','p. ej. Madrid')}"></label></div>
+  <div>${list().map(x=>`<div class="ml"><span class="mono">${esc(x.d)}</span><span>${esc(x.note||'')}</span><button class="x" data-del="${esc(x.id)}" aria-label="${L('Delete','Borrar')}">${ic('x')}</button></div>`).join('')||`<p class="mono">${L('Nothing logged yet.','Aún no hay registros.')}</p>`}</div>
+  <div class="row"><span class="sp"></span><button class="pill" data-x>${L('Close','Cerrar')}</button><button class="cta" style="align-self:auto" data-y>${ic('plus')} ${L('Add +1','Sumar +1')}</button></div>`,(o,c)=>{o.querySelector('[data-x]').onclick=c;
+   o.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{m.log=m.log.filter(x=>x.id!==b.dataset.del);save();c();render();A.mplus(d)});
+   o.querySelector('[data-y]').onclick=()=>{const dd=o.querySelector('#md').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dd))return o.querySelector('#md').focus();m.log.push({id:uid(),d:dd,n:1,note:o.querySelector('#mn').value.trim()});save();c();render();toast(L('Logged +1','Registrado +1'))}})},
  income(d,el,ev){ev&&ev.stopPropagation();const mo=today().slice(0,7),rows=Object.entries(S.income||{}).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);
   modal(`<div class="lb">${L('Monthly income','Ingreso mensual')}</div><p class="mono" style="margin:0">${L('The goal uses the average of your last 3 logged months.','La meta usa la media de tus últimos 3 meses registrados.')}</p>
   <div class="two"><label class="fl"><span>${L('Month','Mes')}</span><input class="f" type="month" id="im" value="${mo}"></label><label class="fl"><span>${L('Amount ($)','Importe ($)')}</span><input class="f" type="number" id="ia" min="0" step="10"></label></div>
