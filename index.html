@@ -783,15 +783,17 @@ function vToday(){
  <div class="bar"><i style="width:${yp}%"></i></div>
  ${S.sample?'<div class="smp">Sample data to get you started. Change it or clear it in Me.</div>':''}
 </section>
+<section class="c">${hd('list',"Today's plan",L(`${done} of ${ev.length}`,`${done} de ${ev.length}`))}
+ <div class="plist">${planHTML}</div>
+ <input class="f" style="margin-top:auto" data-enter="planadd" placeholder="Add to today: lunch with Sam 1pm" aria-label="Add to today">
+</section>
 <section class="c">${hd('spark','Clear your head','one thought per line')}
  <textarea class="f" id="dump" data-in="dump" rows="4" placeholder="dentist tue 4pm&#10;gym every mon wed fri 7am&#10;buy flowers" aria-label="Brain dump">${esc(S.dump)}</textarea>
  <div class="row wrap"><button class="rb" id="mic" data-act="mic" aria-label="Dictate" hidden>${ic('mic')}</button>${S.chips.slice(0,2).map(c=>`<button class="chip" data-act="chipdump" data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div>
  <button class="cta" data-act="sort">Sort it ${ic('arrow')}</button>
 </section>
-<section class="c">${hd('list',"Today's plan",L(`${done} of ${ev.length}`,`${done} de ${ev.length}`))}
- <div class="plist">${planHTML}</div>
- <input class="f" style="margin-top:auto" data-enter="planadd" placeholder="Add to today: lunch with Sam 1pm" aria-label="Add to today">
-</section>
+${suppCard(T)}
+${medalCard(T)}
 ${HC.health}
 <section class="c">${hd('moon','Sleep',L(`7 night avg ${avg}h`,`media 7 noches ${avg}h`))}
  ${gt&&gt.sleepSeconds?(()=>{const tt=gt.sleepSeconds,st=[['deep',gt.deepSleepSeconds,'var(--acc)'],['rem',gt.remSleepSeconds,'var(--accl)'],['light',gt.lightSleepSeconds,'#6f7688'],['awake',gt.awakeSleepSeconds,'#3a3431']].filter(x=>x[1]),sum=st.reduce((a,x)=>a+x[1],0)||1;
@@ -815,8 +817,6 @@ ${S.garmin&&S.garmin.key?`<button class="link" style="align-self:flex-start" dat
  <div class="mono">Mood</div><div class="ck">${MOOD.map((l,i)=>`<button class="${S.mood[T]===i?'on':''}" data-act="mood" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
  <div class="mono">Energy</div><div class="ck">${EN.map((l,i)=>`<button class="${S.energy[T]===i?'on':''}" data-act="energy" data-i="${i}">${lvl(i)}${l}</button>`).join('')}</div>
 </section>
-${suppCard(T)}
-${medalCard(T)}
 ${HC.steps}
 ${HC.acts}
 ${HC.vo2||''}
