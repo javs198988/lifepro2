@@ -1043,7 +1043,7 @@ function vFin(){
  <div class="fyr">${ys.map(y=>`<button class="${y===finYear?'on':''}" data-act="finyear" data-y="${y}">${y}</button>`).join('')}<button data-act="finnewyear" aria-label="${L('Add year','Añadir año')}">+ ${+ys[ys.length-1]+1}</button></div>
  <button class="pill" data-act="finedit">${finEdit?L('Done','Listo'):L('Edit categories','Editar categorías')}</button>
  <label class="pill" style="cursor:pointer">${ic('down')} ${L('Import','Importar')}<input type="file" accept=".json,application/json" data-finimp hidden></label>
- <button class="pill" data-act="finexport">${L('Export','Exportar')}</button></div></section>
+ ${FB?`<button class="pill" data-act="finexport">${L('Export','Exportar')}</button>`:''}</div></section>
 <section class="c"><span class="mono">${L('INCOME','INGRESOS')} ${finYear}</span><div class="num" style="font-size:40px">${money(t.ti)}</div><span class="mono">${L('avg','media')} ${money(t.ti/nm)}/${L('month','mes')}</span></section>
 <section class="c"><span class="mono">${L('EXPENSES','EGRESOS')} ${finYear}</span><div class="num" style="font-size:40px">${money(t.te)}</div><span class="mono">${L('avg','media')} ${money(t.te/nm)}/${L('month','mes')}</span></section>
 <section class="c"><span class="mono">${L('NET SAVINGS','AHORRO NETO')}</span><div class="num" style="font-size:40px;color:${t.ti-t.te>=0?'#5eead4':'#f87171'}">${t.ti-t.te>=0?'+':'−'}${money(Math.abs(t.ti-t.te))}</div><span class="mono">${rate.toFixed(1).replace('.',LANG==='es'?',':'.')} % · ${L(`${pos} of ${fsum(act)} months positive`,`${pos} de ${fsum(act)} meses en positivo`)}</span></section>
