@@ -137,6 +137,13 @@ textarea.f{resize:vertical;min-height:96px}
 .ring svg{width:100%;height:100%;display:block}
 .rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:34px/1 var(--d)}
 .rin small{display:block;font:10px var(--m);color:var(--mute);margin-top:4px}
+.nxc{margin-top:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;display:grid;gap:6px;max-width:440px}
+.nxc .lb{font:500 10.5px var(--m);letter-spacing:.08em;color:rgba(255,255,255,.75)}
+.nxt{display:flex;justify-content:space-between;align-items:center;gap:8px}.nxd{font:11px var(--m);color:rgba(255,255,255,.8);display:flex;align-items:center;gap:4px}.nxd svg{width:12px;height:12px}
+.nxr{display:flex;align-items:center;gap:12px}.nxn{font:34px/1 var(--d);white-space:nowrap}.nxn small{font-size:14px;opacity:.7;margin-left:1px}
+.nxi{display:grid;flex:1;min-width:0}.nxi b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nxi small{color:rgba(255,255,255,.65);font-size:12px}
+.nxk{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.6);display:grid;place-items:center;color:#fff;flex:none}.nxk svg{width:16px;height:16px}.nxk:hover{background:var(--acc);border-color:var(--acc)}
+.nxe{font-size:13px;color:rgba(255,255,255,.7)}
 .smp{font-size:12px;color:rgba(255,255,255,.55)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:#f5f2ee;color:#151110;padding:10px 18px;border-radius:999px;font-weight:600;z-index:60;transition:.3s;pointer-events:none;max-width:92vw}
 #toast.v{opacity:1;transform:translate(-50%,0)}
@@ -531,7 +538,7 @@ const ES={
 };
 const T=s=>LANG==='es'&&ES[s]!=null?ES[s]:s;
 const T_=T,AREA=k=>T(k);
-const TSKIP='.u,.tt,.t,.evb b,.evb em,.mch .tx,.tcat,.ln,.word,.adc,.pl b,.pl small,.hb button,.st b,.ml span,.chip.dash,[data-act=chipdump],.chip.row,.ni b,.cpick button[data-cat]:not([data-cat=""]),.lgd button[data-id]:not([data-id=_none]),textarea,script,style,.brand';
+const TSKIP='.nxi b,.u,.tt,.t,.evb b,.evb em,.mch .tx,.tcat,.ln,.word,.adc,.pl b,.pl small,.hb button,.st b,.ml span,.chip.dash,[data-act=chipdump],.chip.row,.ni b,.cpick button[data-cat]:not([data-cat=""]),.lgd button[data-id]:not([data-id=_none]),textarea,script,style,.brand';
 function trNode(n){const p=n.parentElement;if(!p||p.closest(TSKIP))return;const raw=n.nodeValue,t=raw.trim();if(!t)return;const v=ES[t];if(v!=null&&v!==t)n.nodeValue=raw.replace(t,v)}
 function trEl(el){if(!el.getAttribute)return;for(const a of ['placeholder','aria-label','title']){const v=el.getAttribute(a);if(v&&ES[v]!=null&&ES[v]!==v)el.setAttribute(a,ES[v])}}
 function trTree(root){if(LANG!=='es'||!root)return;if(root.nodeType===3)return trNode(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))trNode(n);trEl(root);root.querySelectorAll&&root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(trEl)}
@@ -581,7 +588,7 @@ const dayEvents=d=>S.ev.filter(e=>occurs(e,d)).map(e=>({...e,done:evDone(e,d),au
 const catOf=id=>S.cats.find(c=>c.id===id)||null;
 const ccss=id=>{const c=catOf(id);return c?`--cc:${/^#[0-9a-f]{6}$/i.test(c.c)?c.c:'#888888'}`:''};
 const mv=d=>(S.moveH[d]||[]).reduce((a,b)=>a+b,0);
-const PW={tasks:30,habits:20,move:15,steps:15,sleep:10,top3:10};
+const PW={tasks:40,habits:20,move:15,steps:15,sleep:10};
 function pctParts(d){
  const P=[],add=(k,lb,v,det)=>P.push({k,lb,v:Math.max(0,Math.min(1,v)),w:(S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]),det});
  const ev=dayEvents(d),td=(S.todos||[]).filter(t=>t.d&&t.dd===d),tot=ev.length+td.length,dn=ev.filter(e=>e.done).length+td.length;
@@ -590,8 +597,20 @@ function pctParts(d){
  add('move',L('Move','Movimiento'),moveOf(d)/S.goals.move,`${moveOf(d)}/${S.goals.move} min`);
  {const g=gDay(d);if(g&&g.steps!=null){const sg=g.stepGoal||8000;add('steps',L('Steps','Pasos'),g.steps/sg,`${g.steps.toLocaleString(LANG)}/${sg.toLocaleString(LANG)}`)}}
  {const s=sleepOf(d);if(s!=null)add('sleep',L('Sleep','Sueño'),s/S.goals.sleep,`${s}/${S.goals.sleep} h`)}
- const t=S.top3[d];if(t&&t.length){const n=t.filter(x=>x.d).length;add('top3','Top 3',n/t.length,`${n}/${t.length}`)}
  return P;
+}
+function nextUp(){
+ const n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+ for(let i=0;i<8;i++){const d=ds(addD(n,i)),e=dayEvents(d).find(x=>!x.done&&x.time&&(i||x.time>now));if(e){const[h,m]=e.time.split(':').map(Number),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i,h,m);return{e,d,i,mins:Math.max(0,Math.round((t-n)/6e4))}}}
+ return null;
+}
+function nxHTML(){
+ const x=nextUp();
+ if(!x)return `<div class="nxc"><span class="lb">${L('NEXT UP','LO PRÓXIMO')}</span><div class="nxe">${L('Nothing scheduled in the next 7 days.','Nada programado en los próximos 7 días.')}</div></div>`;
+ const dd=new Date(x.d+'T12:00'),when=x.i===0?L('Today','Hoy'):x.i===1?L('Tomorrow','Mañana'):`${DAYN[dd.getDay()].slice(0,3)} ${dd.getDate()} ${MON[dd.getMonth()].slice(0,3).toLowerCase()}`;
+ const m=x.mins,cd=m<60?`${m}<small>min</small>`:m<1440?`${Math.floor(m/60)}<small>h</small> ${String(m%60).padStart(2,'0')}<small>m</small>`:`${Math.round(m/1440)}<small>${L('d','d')}</small>`;
+ return `<div class="nxc"><div class="nxt"><span class="lb">${L('NEXT UP','LO PRÓXIMO')}</span><span class="nxd">${ic('cal')} ${when} · ${fmtT(x.e.time)}</span></div>
+ <div class="nxr"><span class="nxn">${cd}</span><div class="nxi"><b>${esc(x.e.t)}</b><small>${L('in','en')} ${m<60?m+' min':m<1440?Math.floor(m/60)+' h '+(m%60)+' min':Math.round(m/1440)+' '+L('days','días')}</small></div>${x.i===0?`<button class="nxk" data-act="evt" data-id="${x.e.id}" aria-label="${L('Mark done','Marcar hecha')}">${ic('check')}</button>`:''}</div></div>`;
 }
 function pct(d){
  if(d!==today()&&S.hist[d]!=null)return S.hist[d];
@@ -702,7 +721,7 @@ function vToday(){
   <div class="mono" style="color:rgba(255,255,255,.75)">${DAYN[n.getDay()]}</div>
   <div class="date">${MON[n.getMonth()].toUpperCase()} <em>${n.getDate()}</em></div>
   <div class="gr">${L({morning:'Good morning',afternoon:'Good afternoon',evening:'Good evening'}[greet],{morning:'Buenos días',afternoon:'Buenas tardes',evening:'Buenas noches'}[greet])}${S.name?', '+esc(S.name):''}.${bday?' 🎂 '+L('Happy birthday!','¡Feliz cumpleaños!'):''}</div>
-  <div style="color:rgba(255,255,255,.7)">${next?L(`Next up: ${esc(next.t)} at ${fmtT(next.time)}.`,`Siguiente: ${esc(next.t)} a las ${fmtT(next.time)}.`):T_('Nothing else on the clock today.')}</div>
+  ${nxHTML()}
  </div><button class="ringb" data-act="pctinfo" aria-label="${L('How today\'s % is calculated','Cómo se calcula el % de hoy')}">${ring(p,118,Math.round(p*100)+'<span style="font-size:16px">%</span>','today')}</button></div>
  <div class="hfoot"><span>${L(`${left} days to ${Y+1}`,`${left} días para ${Y+1}`)}</span><span>${MONN[n.getMonth()]} ${Y}</span></div>
  <div class="bar"><i style="width:${yp}%"></i></div>
@@ -712,9 +731,6 @@ function vToday(){
  <textarea class="f" id="dump" data-in="dump" rows="4" placeholder="dentist tue 4pm&#10;gym every mon wed fri 7am&#10;buy flowers" aria-label="Brain dump">${esc(S.dump)}</textarea>
  <div class="row wrap"><button class="rb" id="mic" data-act="mic" aria-label="Dictate" hidden>${ic('mic')}</button>${S.chips.slice(0,2).map(c=>`<button class="chip" data-act="chipdump" data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div>
  <button class="cta" data-act="sort">Sort it ${ic('arrow')}</button>
-</section>
-<section class="c">${hd('target','Top 3',`${t3.filter(x=>x.d).length}/${t3.length||3}`)}
- <div>${[0,1,2].map(i=>t3[i]?`<div class="li ${t3[i].d?'on strk':''}"><button class="row sp" style="min-height:40px;text-align:left" data-act="t3" data-i="${i}">${t3[i].d?CK.replace('chk','chk on'):CK}<span class="t">${esc(t3[i].t)}</span></button><button class="x" data-act="t3del" data-i="${i}" aria-label="Remove">${ic('x')}</button></div>`:`<div class="li"><span class="chk"></span><input class="f" style="padding:6px 10px" data-enter="t3add" placeholder="Priority ${i+1}" aria-label="Priority ${i+1}"></div>`).join('')}</div>
 </section>
 <section class="c">${hd('list',"Today's plan",L(`${done} of ${ev.length}`,`${done} de ${ev.length}`))}
  <div class="plist">${planHTML}</div>
@@ -935,7 +951,7 @@ function vMe(){
 </section>
 <section class="c">${hd('target','Daily goals')}
  <div class="two">${fld('Sleep (hours)','g.sleep',g.sleep,'number','min="4" max="12" step="0.5"')}${fld('Move (minutes)','g.move',g.move,'number','min="5" max="300"')}${fld('Reading (pages)','g.read',g.read,'number','min="1" max="500"')}</div>
- <div class="fl"><span>${L("Weight of each part in today's %","Peso de cada parte en el % de hoy")}</span><div class="two">${Object.keys(PW).map(k=>`<label class="fl"><span>${{tasks:L('Tasks','Tareas'),habits:L('Habits','Hábitos'),move:L('Move','Movimiento'),steps:L('Steps','Pasos'),sleep:L('Sleep','Sueño'),top3:'Top 3'}[k]}</span><input class="f" type="number" min="0" max="100" step="5" data-in="pw.${k}" value="${S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]}"></label>`).join('')}</div></div>
+ <div class="fl"><span>${L("Weight of each part in today's %","Peso de cada parte en el % de hoy")}</span><div class="two">${Object.keys(PW).map(k=>`<label class="fl"><span>${{tasks:L('Tasks','Tareas'),habits:L('Habits','Hábitos'),move:L('Move','Movimiento'),steps:L('Steps','Pasos'),sleep:L('Sleep','Sueño'),}[k]}</span><input class="f" type="number" min="0" max="100" step="5" data-in="pw.${k}" value="${S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]}"></label>`).join('')}</div></div>
  ${hd('star','Year checklist')}
  <div>${S.yearList.map(y=>`<div class="ml"><span>${esc(y.t)}</span><button class="x" data-act="yldel" data-id="${y.id}" aria-label="Remove">${ic('x')}</button></div>`).join('')}</div>
  <input class="f" data-enter="yladd" placeholder="Add a step toward the goal" aria-label="Add year step">
