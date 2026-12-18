@@ -177,6 +177,7 @@ textarea.f{resize:vertical;min-height:96px}
 .hbr .b{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.hbr .b i{display:block;height:100%;border-radius:3px;background:var(--acc);transition:width .5s}
 .hbr .v{font:10.5px var(--m);color:rgba(255,255,255,.6);text-align:right;white-space:nowrap}
 @media(max-width:640px){.hpc{width:100%}}
+.zr{gap:10px}.zr input[type=range]{flex:1;accent-color:var(--acc)}.zv{font:600 15px var(--m);min-width:52px;text-align:right}
 .nxc{margin-top:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;display:grid;gap:6px;max-width:440px}
 .nxc .lb{font:500 10.5px var(--m);letter-spacing:.08em;color:rgba(255,255,255,.75)}
 .nxt{display:flex;justify-content:space-between;align-items:center;gap:8px}.nxd{font:11px var(--m);color:rgba(255,255,255,.8);display:flex;align-items:center;gap:4px}.nxd svg{width:12px;height:12px}
@@ -477,6 +478,8 @@ function applyTheme(id){const t=THEMES[id]||THEMES.brasa;THEME=THEMES[id]?id:'br
  [['--acc',a],['--acc2',a2],['--accl',al],['--acclt',alt],['--accd',ad],['--hero2',h2],['--hero3',h3],['--deep',dp],['--accrgb',hx(a)],['--acc2rgb',hx(a2)],['--accdrgb',hx(ad)],['--onacc',t.on]].forEach(([k,v])=>r.setProperty(k,v));
  try{localStorage.setItem('lifepro2.theme',THEME)}catch(e){}}
 try{applyTheme(localStorage.getItem('lifepro2.theme')||'brasa')}catch(e){applyTheme('brasa')}
+let ZOOM=100;function applyZoom(z){ZOOM=Math.max(50,Math.min(200,Math.round(z/5)*5));document.documentElement.style.zoom=ZOOM===100?'':ZOOM/100;try{localStorage.setItem('lifepro2.zoom',ZOOM)}catch(e){}}
+try{applyZoom(+localStorage.getItem('lifepro2.zoom')||100)}catch(e){}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const hhmm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const fmtT=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);if(LANG==='es')return h+':'+pad(m||0);const ap=h>=12?'pm':'am';h=h%12||12;return h+(m?':'+pad(m):'')+ap};
@@ -499,7 +502,7 @@ pulse:'M3 12h4l2-5 4 10 2-5h6',
 flame:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 2 0-2 0-4 0-6z',
 pen:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
 star:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z',
-check:'M5 12l5 5 9-10',foot:'M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 15h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 19h4v1a2 2 0 0 1-4 0z',dumb:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',batt:'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2',down:'M12 4v11M7 10l5 5 5-5M5 20h14',pill:'M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7',flag:'M5 21V4M5 4h11l-2 4 2 4H5',
+check:'M5 12l5 5 9-10',foot:'M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 15h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 19h4v1a2 2 0 0 1-4 0z',dumb:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',batt:'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5M8 11h6M11 8v6',down:'M12 4v11M7 10l5 5 5-5M5 20h14',pill:'M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7',flag:'M5 21V4M5 4h11l-2 4 2 4H5',
 mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
 inbox:'M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z',
 x:'M6 6l12 12M18 6L6 18',
@@ -681,7 +684,7 @@ function suppCard(T0){
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
 if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const BUILD='2026-12-18 09:18';
+const BUILD='2026-12-18 09:22';
 function nextUp(){
  const n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
  for(let i=0;i<8;i++){const d=ds(addD(n,i)),e=dayEvents(d).find(x=>!x.done&&x.time&&(i||x.time>now));if(e){const[h,m]=e.time.split(':').map(Number),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i,h,m);return{e,d,i,mins:Math.max(0,Math.round((t-n)/6e4))}}}
@@ -1031,6 +1034,11 @@ function vMe(){
  <div class="thg">${Object.entries(THEMES).map(([k,t])=>`<button class="th ${k===THEME?'on':''}" data-act="theme" data-k="${k}" aria-pressed="${k===THEME}" style="--a:${t.c[0]};--b:${t.c[4]};--d:${t.c[7]}"><span class="sw"><i></i></span><span>${L(t.n[0],t.n[1])}</span></button>`).join('')}</div>
  <div class="mono">${L('Changes the accent color of the whole app. Category colors stay as you set them.','Cambia el color de acento de toda la app. Los colores de las categorías se mantienen.')}</div>
 </section>
+<section class="c">${hd('search',L('Zoom','Zoom'),ZOOM+' %')}
+ <p class="mono" style="margin:0">${L('Make the whole app bigger or smaller on this device.','Agranda o reduce toda la app en este dispositivo.')}</p>
+ <div class="row zr"><button class="rb" data-act="zoom" data-n="-5" aria-label="${L('Zoom out','Alejar')}" ${ZOOM<=50?'disabled':''}>−</button><input type="range" min="50" max="200" step="5" value="${ZOOM}" data-zoom aria-label="Zoom"><button class="rb p" data-act="zoom" data-n="5" aria-label="${L('Zoom in','Acercar')}" ${ZOOM>=200?'disabled':''}>+</button><b class="zv">${ZOOM}%</b></div>
+ ${ZOOM!==100?`<button class="link" style="align-self:flex-start" data-act="zoom" data-n="0">${L('Reset to 100%','Volver a 100 %')}</button>`:''}
+</section>
 <section class="c">${hd('rep',L('App update','Actualizar app'),'v '+BUILD)}
  <p class="mono" style="margin:0">${L('Load the latest version of Life pro. Your data stays safe in your account.','Carga la última versión de Life pro. Tus datos se mantienen en tu cuenta.')}</p>
  <button class="cta" data-act="hardreload">${ic('rep')} ${L('Update and reload','Actualizar y recargar')}</button>
@@ -1315,6 +1323,7 @@ const A={
  medtip(d){medTip=medTip===d.k?'':d.k;render()},
  install(){if(!instEv)return;instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;render()})},
  async hardreload(){toast(L('Updating…','Actualizando…'));try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.update().catch(()=>{})))}if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())},
+ zoom(d){const n=+d.n;applyZoom(n?ZOOM+n:100);render()},
  suppday(d){suppDay=d.d;render()},
  suppedit(){suppEdit=!suppEdit;render()},
  suppdel(d){S.supp=S.supp.filter(x=>x.id!==d.id);save();render()},
@@ -1442,6 +1451,8 @@ app.addEventListener('keydown',e=>{
   else if(x&&e.key==='Backspace'&&t.value===''){e.preventDefault();const open=x.items.filter(i=>!i.d),k=open.findIndex(i=>i.id===t.dataset.id),prev=open[k-1];x.items=x.items.filter(i=>i.id!==t.dataset.id);save();render();const f=prev?document.querySelector(`[data-in="nitem"][data-id="${prev.id}"]`):document.getElementById('niadd');if(f){f.focus();f.setSelectionRange&&f.setSelectionRange(f.value.length,f.value.length)}}}
  if(t.id==='dump'&&e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();A.sort()}
 });
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.zoom!=null){applyZoom(+t.value);const v=t.closest('.zr')&&t.closest('.zr').querySelector('.zv');if(v)v.textContent=ZOOM+'%';return}});
+app.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.zoom!=null)render()});
 app.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.in;if(!k)return;const v=t.value;
  if(k==='dump')S.dump=v;
  else if(k==='ntitle'||k==='nbody'){const x=S.notes.find(n=>n.id===noteSel);if(!x)return;if(k==='ntitle'){x.title=v;const lb=document.getElementById('nt-'+x.id);if(lb)lb.textContent=v||'Untitled'}else x.body=v;x.ts=Date.now()}
