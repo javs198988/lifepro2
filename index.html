@@ -617,7 +617,7 @@ let LK=FB?null:'lifepro2.v1';
 const loadLocal=k=>{try{const x=JSON.parse(localStorage.getItem(k));return x&&x.v===1?x:null}catch(e){return null}};
 let S=(LK&&loadLocal(LK))||blank();
 function DEFSUPP(){return[{id:'s_vd',n:'Vitamina D',sl:'m',c:'#fbbf24'},{id:'s_k2',n:'K2',sl:'m',c:'#34d399'},{id:'s_o3',n:'Omega 3',sl:'m',c:'#f59e0b',g:1},{id:'s_cr',n:'Creatina',sl:'t',c:'#5eead4'},{id:'s_mg',n:'Magnesio',sl:'n',c:'#a78bfa'}]}
-function migrate(){setTZ(S.tz);if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(!S.habV2){S.habV2=1;(S.habits||[]).forEach(h=>{if(/leer antes de dormir|read before bed/i.test(h.n||'')){h.n=LANG==='es'?'Leer 5 páginas':'Read 5 pages';h.auto={type:'pages',val:5}}})}if(S.pw)delete S.pw.move;if(!S.pwV2){S.pwV2=1;if(S.pw){S.pw.tasks=PW.tasks;S.pw.habits=PW.habits;S.pw.supp=PW.supp;delete S.pw.top3}}if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
+function migrate(){setTZ(S.tz);if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(!S.todoV2){S.todoV2=1;const T0=today();(S.todos||[]).filter(x=>!x.d).forEach(x=>S.ev.push({id:x.id,t:x.t,date:T0,time:null,dur:60,dn:{},cat:x.cat||null,sub:x.sub||''}));S.todos=(S.todos||[]).filter(x=>x.d)}if(!S.habV2){S.habV2=1;(S.habits||[]).forEach(h=>{if(/leer antes de dormir|read before bed/i.test(h.n||'')){h.n=LANG==='es'?'Leer 5 páginas':'Read 5 pages';h.auto={type:'pages',val:5}}})}if(S.pw)delete S.pw.move;if(!S.pwV2){S.pwV2=1;if(S.pw){S.pw.tasks=PW.tasks;S.pw.habits=PW.habits;S.pw.supp=PW.supp;delete S.pw.top3}}if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
 migrate();
 let docRef=null,dbOk=false,saveT=null,sync=FB?'Saved in this browser · sign in to sync':'Saved in this browser';
 function save(){
@@ -695,7 +695,7 @@ function suppCard(T0){
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
 if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const BUILD='2026-12-18 09:41';
+const BUILD='2026-12-18 09:48';
 const TZLIST=[["Argentina", [["Buenos Aires", "America/Argentina/Buenos_Aires"]]], ["Bolivia", [["La Paz", "America/La_Paz"]]], ["Brasil", [["São Paulo", "America/Sao_Paulo"], ["Manaos", "America/Manaus"]]], ["Canadá", [["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"]]], ["Chile", [["Santiago", "America/Santiago"]]], ["Colombia", [["Bogotá", "America/Bogota"]]], ["Costa Rica", [["San José", "America/Costa_Rica"]]], ["Cuba", [["La Habana", "America/Havana"]]], ["Ecuador", [["Guayaquil / Quito", "America/Guayaquil"], ["Galápagos", "Pacific/Galapagos"]]], ["El Salvador", [["San Salvador", "America/El_Salvador"]]], ["España", [["Madrid", "Europe/Madrid"], ["Canarias", "Atlantic/Canary"]]], ["Estados Unidos", [["Nueva York (Este)", "America/New_York"], ["Chicago (Centro)", "America/Chicago"], ["Denver (Montaña)", "America/Denver"], ["Los Ángeles (Pacífico)", "America/Los_Angeles"], ["Miami", "America/New_York"]]], ["Guatemala", [["Guatemala", "America/Guatemala"]]], ["Honduras", [["Tegucigalpa", "America/Tegucigalpa"]]], ["México", [["Ciudad de México", "America/Mexico_City"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"]]], ["Nicaragua", [["Managua", "America/Managua"]]], ["Panamá", [["Panamá", "America/Panama"]]], ["Paraguay", [["Asunción", "America/Asuncion"]]], ["Perú", [["Lima", "America/Lima"]]], ["Puerto Rico", [["San Juan", "America/Puerto_Rico"]]], ["República Dominicana", [["Santo Domingo", "America/Santo_Domingo"]]], ["Uruguay", [["Montevideo", "America/Montevideo"]]], ["Venezuela", [["Caracas", "America/Caracas"]]], ["Alemania", [["Berlín", "Europe/Berlin"]]], ["Francia", [["París", "Europe/Paris"]]], ["Italia", [["Roma", "Europe/Rome"]]], ["Portugal", [["Lisboa", "Europe/Lisbon"]]], ["Reino Unido", [["Londres", "Europe/London"]]], ["Suiza", [["Zúrich", "Europe/Zurich"]]], ["Emiratos Árabes", [["Dubái", "Asia/Dubai"]]], ["Japón", [["Tokio", "Asia/Tokyo"]]], ["Australia", [["Sídney", "Australia/Sydney"]]]];
 function tzOff(z){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName');return (p&&p.value||'GMT').replace('GMT','UTC')}catch(e){return''}}
 function tzName(z){for(const[c,l]of TZLIST)for(const[n,id]of l)if(id===z)return c+' · '+n;return z}
@@ -776,7 +776,7 @@ function parse(line){
 }
 function addParsed(lines){
  let ne=0,nt=0;
- lines.map(l=>l.trim()).filter(Boolean).forEach(l=>{const r=parse(l);if(!r)return;if(r.kind==='ev'){S.ev.push(r.e);ne++}else{S.todos.unshift({id:uid(),t:r.t,d:false});nt++}});
+ lines.map(l=>l.trim()).filter(Boolean).forEach(l=>{const r=parse(l);if(!r)return;if(r.kind==='ev'){S.ev.push(r.e);ne++}else{S.ev.push({id:uid(),t:r.t,date:today(),time:null,dur:60,dn:{}});nt++}});
  return(ne?ne+(ne>1?L(' events',' eventos'):L(' event',' evento')):'')+(ne&&nt?' · ':'')+(nt?nt+(nt>1?L(' to-dos',' to-dos'):L(' to-do',' to-do')):'');
 }
 
@@ -943,9 +943,7 @@ function vPlan(){
   <div class="row pnav"><button class="rb" data-act="pnav" data-n="-1" aria-label="Previous week">‹</button><button class="pill" data-act="pnav" data-n="0">Today</button><button class="rb" data-act="pnav" data-n="1" aria-label="Next week">›</button></div></div>
  <div class="strip">${wk.map(d=>{const x=pd(d);return `<button class="${d<T?'past':''} ${d===T?'t':''} ${d===start?'sel':''}" data-act="pday" data-d="${d}">${DAYN[x.getDay()].slice(0,3).toLowerCase()} <b>${x.getDate()}</b></button>`}).join('')}</div>
  ${od.length?`<div class="dsec"><h3 class="odh">Overdue<span class="mt">${od.length}</span></h3>${od.map(e=>task({...e,done:false},e.date,true)).join('')}</div>`:''}
- ${!planFrom&&wk.includes(T)?`<div class="dsec"><h3>${T_('No date')}<span class="mt">${L(`${S.todos.filter(x=>!x.d).length} open`,`${S.todos.filter(x=>!x.d).length} por hacer`)}</span></h3>
-  ${[...S.todos.filter(x=>!x.d),...S.todos.filter(x=>x.d)].map(x=>{const c=catOf(x.cat);return `<div class="task ${x.d?'dn':''}" style="${ccss(x.cat)}"><button class="tc ${x.d?'on':''}" data-act="todo" data-id="${x.id}" aria-label="${x.d?'Mark not done':'Complete'}: ${esc(x.t)}">${ic('check')}</button><button class="tb" data-act="todoopen" data-id="${x.id}"><span class="tt">${esc(x.t)}</span>${x.sub?`<span class="tm2"><span>${esc(x.sub)}</span></span>`:''}</button><div class="tr">${c?`<span class="tcat">${esc(c.n)}<span class="cdot"></span></span>`:'<span class="tcat mute2">No category</span>'}</div></div>`}).join('')}
-  <label class="addt"><span class="pc">${ic('plus')}</span><input data-enter="nodateadd" placeholder="Add task (no date)" aria-label="Add task with no date"></label></div>`:''}
+ 
  ${days.map(d=>{const ev=dayEvents(d);return `<div class="dsec" id="pd-${d}"><h3 class="${d===T?'dth':''}">${lab(d)}${ev.length?`<span class="mt">${ev.filter(e=>e.done).length}/${ev.length}</span>`:''}</h3>
   ${ev.map(e=>task(e,d)).join('')}
   <label class="addt"><span class="pc">${ic('plus')}</span><input data-enter="dayadd" data-d="${d}" placeholder="Add task" aria-label="Add task on ${lab(d)}"></label></div>`}).join('')}
@@ -1286,7 +1284,7 @@ function evDialog(e,d,defTime,todo){
  modal(`<div class="lb">${isNew?'New task':todo?'Edit to-do':'Edit task'}</div>
  <label class="fl"><span>Title</span><input class="f" id="e-t" value="${esc(e.t)}" placeholder="What needs doing?"></label>
  <div class="two"><label class="fl"><span>Date (optional)</span><input class="f" type="date" id="e-d" value="${esc(e.date||'')}"></label><label class="fl"><span>Time (optional)</span><input class="f" type="time" id="e-h" value="${e.time||''}"></label></div>
- <div class="rpre"><button type="button" class="chip" data-q="today">Today</button><button type="button" class="chip" data-q="tom">Tomorrow</button><button type="button" class="chip" data-q="none">No date</button></div>
+ <div class="rpre"><button type="button" class="chip" data-q="today">Today</button><button type="button" class="chip" data-q="tom">Tomorrow</button></div>
  <div class="rsum" id="e-where"></div>
  <label class="fl" id="e-mw"><span>Minutes</span><input class="f" type="number" id="e-m" min="5" step="5" value="${e.dur||60}"></label>
  <div class="fl"><span>Repeat every week on</span><div class="dpick" id="e-days">${WKORD.map(i=>`<button type="button" data-day="${i}" class="${days.has(i)?'on':''}" aria-pressed="${days.has(i)}" aria-label="${DAYN[i]}">${DAYN[i].slice(0,3)}</button>`).join('')}</div>
@@ -1303,7 +1301,7 @@ function evDialog(e,d,defTime,todo){
    el.textContent=!s.length?L('Does not repeat.','No se repite.'):s.length===7?L('Repeats every day','Se repite todos los días')+at:L('Repeats every ','Se repite cada ')+dl+at+L(', every week',', cada semana');
    const w=o.querySelector('#e-where');
    const when=dv?(()=>{const x=pd(dv);return LANG==='es'?DAYN[x.getDay()]+' '+x.getDate()+' '+MON[x.getMonth()]:DAYN[x.getDay()].slice(0,3)+' '+MONN[x.getMonth()].slice(0,3)+' '+x.getDate()})():L('today','hoy');
-   w.textContent=!dv&&!tv&&!s.length?L('No date or time: it will live only in your To-do list.','Sin fecha ni hora: solo estará en tu lista To-do.'):!tv?L(`Shows in To-do on ${s.length?'its repeat days':when}. Add a time to also show it in the calendar.`,`Aparece en To-do ${s.length?'sus días de repetición':'el '+when}. Ponle hora para verla también en el calendario.`):L(`Shows in the calendar ${s.length?'on its repeat days':'on '+when} at ${fmtT(tv)}, and in To-do.`,`Aparece en el calendario ${s.length?'sus días de repetición':'el '+when} a las ${fmtT(tv)}, y en To-do.`);
+   w.textContent=!dv&&!tv&&!s.length?L('No date: it will be added to today.','Sin fecha: se añadirá a hoy.'):!tv?L(`Shows in To-do on ${s.length?'its repeat days':when}. Add a time to also show it in the calendar.`,`Aparece en To-do ${s.length?'sus días de repetición':'el '+when}. Ponle hora para verla también en el calendario.`):L(`Shows in the calendar ${s.length?'on its repeat days':'on '+when} at ${fmtT(tv)}, and in To-do.`,`Aparece en el calendario ${s.length?'sus días de repetición':'el '+when} a las ${fmtT(tv)}, y en To-do.`);
    o.querySelectorAll('#e-days button').forEach(b=>{const on=days.has(+b.dataset.day);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
   sum();H.addEventListener('input',sum);D.addEventListener('input',sum);
   o.addEventListener('click',ev=>{const db=ev.target.closest('[data-day]');if(db){const i=+db.dataset.day;days.has(i)?days.delete(i):days.add(i);return sum()}
@@ -1316,10 +1314,6 @@ function evDialog(e,d,defTime,todo){
    if(k==='done'){if(todo){todo.d=!todo.d;if(todo.d)todo.dd=today();else delete todo.dd}else if(real)evToggle(real,d);save();close();return render()}
    if(k==='ok'){const t=o.querySelector('#e-t').value.trim();if(!t)return o.querySelector('#e-t').focus();
     const dv=D.value,tv=H.value,dl=[...days].sort(),sub=o.querySelector('#e-s').value.trim();
-    if(!dv&&!tv&&!dl.length){
-     if(real)S.ev=S.ev.filter(x=>x.id!==real.id);
-     let td=todo;if(!td){td={id:uid(),t,d:false};S.todos.unshift(td)}td.t=t;td.cat=selCat;td.sub=sub;
-     save();close();render();return toast('Saved to To-do (no date)')}
     if(todo)S.todos=S.todos.filter(x=>x.id!==todo.id);
     const x=real||{id:uid(),dn:{}};x.t=t;x.date=dv||today();x.time=tv||null;x.dur=Math.max(5,+o.querySelector('#e-m').value||60);x.sub=sub;x.cat=selCat;
     x.rep=dl.length===7?'d':dl.length?dl:null;x.until=dl.length&&o.querySelector('#e-u').value||null;if(x.until&&x.until<x.date)x.until=null;
@@ -1444,7 +1438,7 @@ const ENTER={
  weekadd(v){toast(L('Added ','Añadido: ')+addParsed([v]))},
  suppadd(v){const sl=(document.getElementById('suppsl')||{}).value||'m',C=['#fbbf24','#34d399','#5eead4','#a78bfa','#f9a8d4','#60a5fa','#f87171'];S.supp.push({id:uid(),n:v,sl,c:C[S.supp.length%C.length]})},
  habitadd(v){S.habits.push({id:uid(),n:v,log:{}})},
- todoadd(v){S.todos.unshift({id:uid(),t:v,d:false})},
+ todoadd(v){S.ev.push({id:uid(),t:v,date:today(),time:null,dur:60,dn:{}})},
  line(v){const T=today();S.lines=S.lines.filter(l=>l.d!==T);S.lines.unshift({d:T,t:v});toast('Saved')},
  yladd(v){S.yearList.push({id:uid(),t:v,d:false})},
  sadd(v){S.streaks.push({id:uid(),n:v,start:today()})},
