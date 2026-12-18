@@ -6,6 +6,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b0a0a">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:search" content="Life pro 2.0 is a dark personal planner dashboard with Today, Week, year, Notes and Me views. You log water, sleep, movement, habits, reading, mood and streaks, dump quick thoughts that sort themselves into tasks and calendar events, plan the week and rate a wheel of life. Glassy black bento cards with ember-orange glow, condensed display numerals and monospace labels, like a life OS or habit tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -498,7 +499,7 @@ pulse:'M3 12h4l2-5 4 10 2-5h6',
 flame:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 2 0-2 0-4 0-6z',
 pen:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
 star:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z',
-check:'M5 12l5 5 9-10',foot:'M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 15h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 19h4v1a2 2 0 0 1-4 0z',dumb:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',batt:'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2',pill:'M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7',flag:'M5 21V4M5 4h11l-2 4 2 4H5',
+check:'M5 12l5 5 9-10',foot:'M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 15h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 19h4v1a2 2 0 0 1-4 0z',dumb:'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',batt:'M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2',down:'M12 4v11M7 10l5 5 5-5M5 20h14',pill:'M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7',flag:'M5 21V4M5 4h11l-2 4 2 4H5',
 mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
 inbox:'M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z',
 x:'M6 6l12 12M18 6L6 18',
@@ -678,6 +679,8 @@ function suppCard(T0){
 </section>`;
 }
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
+if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function nextUp(){
  const n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
  for(let i=0;i<8;i++){const d=ds(addD(n,i)),e=dayEvents(d).find(x=>!x.done&&x.time&&(i||x.time>now));if(e){const[h,m]=e.time.split(':').map(Number),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i,h,m);return{e,d,i,mins:Math.max(0,Math.round((t-n)/6e4))}}}
@@ -1026,6 +1029,11 @@ function vMe(){
  <div class="thg">${Object.entries(THEMES).map(([k,t])=>`<button class="th ${k===THEME?'on':''}" data-act="theme" data-k="${k}" aria-pressed="${k===THEME}" style="--a:${t.c[0]};--b:${t.c[4]};--d:${t.c[7]}"><span class="sw"><i></i></span><span>${L(t.n[0],t.n[1])}</span></button>`).join('')}</div>
  <div class="mono">${L('Changes the accent color of the whole app. Category colors stay as you set them.','Cambia el color de acento de toda la app. Los colores de las categorías se mantienen.')}</div>
 </section>
+${FB?`<section class="c">${hd('down',L('Install app','Instalar app'))}
+ ${matchMedia('(display-mode: standalone)').matches?`<p class="mono" style="margin:0">${L('You are using the installed app.','Estás usando la app instalada.')}</p>`
+ :instEv?`<p class="mono" style="margin:0">${L('Install Life pro on this computer: own window, Start menu and taskbar icon. Same data, synced.','Instala Life pro en este equipo: ventana propia, icono en Inicio y en la barra de tareas. Los mismos datos, sincronizados.')}</p><button class="cta" data-act="install">${L('Install on this device','Instalar en este equipo')}</button>`
+ :`<p class="mono" style="margin:0">${L('In Edge: menu ⋯ › Apps › Install this site as an app. In Chrome: the install icon at the right of the address bar.','En Edge: menú ⋯ › Aplicaciones › Instalar este sitio como aplicación. En Chrome: el icono de instalar a la derecha de la barra de direcciones.')}</p>`}
+</section>`:''}
 <section class="c">${hd('target','Daily goals')}
  <div class="two">${fld('Sleep (hours)','g.sleep',g.sleep,'number','min="4" max="12" step="0.5"')}${fld('Move (minutes)','g.move',g.move,'number','min="5" max="300"')}${fld('Reading (pages)','g.read',g.read,'number','min="1" max="500"')}</div>
  <div class="fl"><span>${L("Weight of each part in today's %","Peso de cada parte en el % de hoy")}</span><div class="two">${Object.keys(PW).map(k=>`<label class="fl"><span>${{tasks:L('Tasks','Tareas'),habits:L('Habits','Hábitos'),move:L('Move','Movimiento'),steps:L('Steps','Pasos'),sleep:L('Sleep','Sueño'),supp:L('Supplements','Suplementos')}[k]}</span><input class="f" type="number" min="0" max="100" step="5" data-in="pw.${k}" value="${S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]}"></label>`).join('')}</div></div>
@@ -1303,6 +1311,7 @@ const A={
  read(d){const T=today();S.read[T]=Math.max(0,(S.read[T]||0)+ +d.n);save();render()},
  supp(d){const T=suppDay||today(),l=S.suppLog[T]=S.suppLog[T]||[],i=l.indexOf(d.id);i<0?l.push(d.id):l.splice(i,1);save();render()},
  medtip(d){medTip=medTip===d.k?'':d.k;render()},
+ install(){if(!instEv)return;instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;render()})},
  suppday(d){suppDay=d.d;render()},
  suppedit(){suppEdit=!suppEdit;render()},
  suppdel(d){S.supp=S.supp.filter(x=>x.id!==d.id);save();render()},

@@ -1,0 +1,23 @@
+{
+  "name": "Life pro 2.0",
+  "short_name": "Life pro",
+  "description": "Planner personal: plan de hoy, hábitos, suplementos, Garmin y metas 2027.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#0b0a0a",
+  "theme_color": "#0b0a0a",
+  "lang": "es",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Hoy", "url": "/#today" },
+    { "name": "To-do", "url": "/#plan" },
+    { "name": "Calendario", "url": "/#week" }
+  ]
+}
