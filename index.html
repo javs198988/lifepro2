@@ -135,7 +135,7 @@ textarea.f{resize:vertical;min-height:96px}
 .x:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 .x svg{width:14px;height:14px}
 .ring{position:relative;flex:none}
-.ring svg{width:100%;height:100%;display:block}
+.ring svg{width:100%;height:100%;display:block;overflow:visible}
 .rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:34px/1 var(--d)}
 .rin small{display:block;font:10px var(--m);color:var(--mute);margin-top:4px}
 .mdg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
@@ -840,7 +840,7 @@ ${HC.steps}
 ${HC.acts}
 ${HC.vo2||''}
 ${HC.cal||''}
-<section class="c">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
+<section class="c s2">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
  <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc(L('Auto from Garmin: ','Automático con Garmin: ')+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${L('Automatic with Garmin','Automático con Garmin')}">G</span>`:''}</button><span class="dots hdd">${[...Array(7)].map((_,i)=>{const dd=ds(addD(n,i-6)),pdd=pd(dd);return `<button class="${hDoneOn(h,dd)?'on':''}" data-act="habit" data-id="${h.id}" data-d="${dd}" title="${DAYN[pdd.getDay()]} ${pdd.getDate()}" aria-label="${esc(h.n)} · ${DAYN[pdd.getDay()]} ${pdd.getDate()}"><i></i></button>`}).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
  <input class="f" style="padding:7px 10px" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
 </section>
