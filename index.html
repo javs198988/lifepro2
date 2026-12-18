@@ -1029,11 +1029,6 @@ function vMe(){
  <div class="thg">${Object.entries(THEMES).map(([k,t])=>`<button class="th ${k===THEME?'on':''}" data-act="theme" data-k="${k}" aria-pressed="${k===THEME}" style="--a:${t.c[0]};--b:${t.c[4]};--d:${t.c[7]}"><span class="sw"><i></i></span><span>${L(t.n[0],t.n[1])}</span></button>`).join('')}</div>
  <div class="mono">${L('Changes the accent color of the whole app. Category colors stay as you set them.','Cambia el color de acento de toda la app. Los colores de las categorías se mantienen.')}</div>
 </section>
-${FB?`<section class="c">${hd('down',L('Install app','Instalar app'))}
- ${matchMedia('(display-mode: standalone)').matches?`<p class="mono" style="margin:0">${L('You are using the installed app.','Estás usando la app instalada.')}</p>`
- :instEv?`<p class="mono" style="margin:0">${L('Install Life pro on this computer: own window, Start menu and taskbar icon. Same data, synced.','Instala Life pro en este equipo: ventana propia, icono en Inicio y en la barra de tareas. Los mismos datos, sincronizados.')}</p><button class="cta" data-act="install">${L('Install on this device','Instalar en este equipo')}</button>`
- :`<p class="mono" style="margin:0">${L('In Edge: menu ⋯ › Apps › Install this site as an app. In Chrome: the install icon at the right of the address bar.','En Edge: menú ⋯ › Aplicaciones › Instalar este sitio como aplicación. En Chrome: el icono de instalar a la derecha de la barra de direcciones.')}</p>`}
-</section>`:''}
 <section class="c">${hd('target','Daily goals')}
  <div class="two">${fld('Sleep (hours)','g.sleep',g.sleep,'number','min="4" max="12" step="0.5"')}${fld('Move (minutes)','g.move',g.move,'number','min="5" max="300"')}${fld('Reading (pages)','g.read',g.read,'number','min="1" max="500"')}</div>
  <div class="fl"><span>${L("Weight of each part in today's %","Peso de cada parte en el % de hoy")}</span><div class="two">${Object.keys(PW).map(k=>`<label class="fl"><span>${{tasks:L('Tasks','Tareas'),habits:L('Habits','Hábitos'),move:L('Move','Movimiento'),steps:L('Steps','Pasos'),sleep:L('Sleep','Sueño'),supp:L('Supplements','Suplementos')}[k]}</span><input class="f" type="number" min="0" max="100" step="5" data-in="pw.${k}" value="${S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]}"></label>`).join('')}</div></div>
