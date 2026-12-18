@@ -817,6 +817,16 @@ function vToday(){
 </section>
 ${suppCard(T)}
 ${medalCard(T)}
+<section class="c s2">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
+ <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc(L('Auto from Garmin: ','Automático con Garmin: ')+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${L('Automatic with Garmin','Automático con Garmin')}">G</span>`:''}</button><span class="dots hdd">${[...Array(7)].map((_,i)=>{const dd=ds(addD(n,i-6)),pdd=pd(dd);return `<button class="${hDoneOn(h,dd)?'on':''}" data-act="habit" data-id="${h.id}" data-d="${dd}" title="${DAYN[pdd.getDay()]} ${pdd.getDate()}" aria-label="${esc(h.n)} · ${DAYN[pdd.getDay()]} ${pdd.getDate()}"><i></i></button>`}).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
+ <input class="f" style="padding:7px 10px" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
+</section>
+<section class="c">${hd('book','Reading',L(`goal ${g.read} pages`,`meta ${g.read} páginas`))}
+ <b style="font-size:15px" class="u">${S.book?esc(S.book):`<span class="mono">${L('Add the book you are reading in Me','Añade el libro que lees en Perfil')}</span>`}</b>
+ <div class="num">${rd}<small>/${g.read} ${L('pages','páginas')}</small></div>
+ <div class="bar"><i style="width:${Math.min(100,rd/g.read*100)}%"></i></div>
+ <div class="row"><button class="rb" data-act="read" data-n="-1" aria-label="One page less">−</button><button class="rb p" data-act="read" data-n="1" aria-label="One page more">+</button><button class="pill" data-act="read" data-n="5">+5</button><span class="sp"></span>${S.book?`<button class="link" data-act="bookdone">${L('Finished ✓','Terminado ✓')}</button>`:''}</div>
+</section>
 ${HC.health}
 <section class="c">${hd('moon','Sleep',L(`7 night avg ${avg}h`,`media 7 noches ${avg}h`))}
  ${gt&&gt.sleepSeconds?(()=>{const tt=gt.sleepSeconds,st=[['deep',gt.deepSleepSeconds,'var(--acc)'],['rem',gt.remSleepSeconds,'var(--accl)'],['light',gt.lightSleepSeconds,'#6f7688'],['awake',gt.awakeSleepSeconds,'#3a3431']].filter(x=>x[1]),sum=st.reduce((a,x)=>a+x[1],0)||1;
@@ -837,16 +847,6 @@ ${S.garmin&&S.garmin.key?`<button class="link" style="align-self:flex-start" dat
  <div style="flex:1;display:grid;gap:8px"><button class="wide" data-act="move" data-n="10">+ 10</button><button class="wide2" data-act="move" data-n="5">+ 5</button><button class="link" data-act="undo">Undo</button></div></div>`}
 </section>
 ${HC.steps}
-<section class="c s2">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
- <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc(L('Auto from Garmin: ','Automático con Garmin: ')+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${L('Automatic with Garmin','Automático con Garmin')}">G</span>`:''}</button><span class="dots hdd">${[...Array(7)].map((_,i)=>{const dd=ds(addD(n,i-6)),pdd=pd(dd);return `<button class="${hDoneOn(h,dd)?'on':''}" data-act="habit" data-id="${h.id}" data-d="${dd}" title="${DAYN[pdd.getDay()]} ${pdd.getDate()}" aria-label="${esc(h.n)} · ${DAYN[pdd.getDay()]} ${pdd.getDate()}"><i></i></button>`}).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
- <input class="f" style="padding:7px 10px" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
-</section>
-<section class="c">${hd('book','Reading',L(`goal ${g.read} pages`,`meta ${g.read} páginas`))}
- <b style="font-size:15px" class="u">${S.book?esc(S.book):`<span class="mono">${L('Add the book you are reading in Me','Añade el libro que lees en Perfil')}</span>`}</b>
- <div class="num">${rd}<small>/${g.read} ${L('pages','páginas')}</small></div>
- <div class="bar"><i style="width:${Math.min(100,rd/g.read*100)}%"></i></div>
- <div class="row"><button class="rb" data-act="read" data-n="-1" aria-label="One page less">−</button><button class="rb p" data-act="read" data-n="1" aria-label="One page more">+</button><button class="pill" data-act="read" data-n="5">+5</button><span class="sp"></span>${S.book?`<button class="link" data-act="bookdone">${L('Finished ✓','Terminado ✓')}</button>`:''}</div>
-</section>
 ${HC.cal||''}
 ${HC.acts}
 ${HC.vo2||''}
