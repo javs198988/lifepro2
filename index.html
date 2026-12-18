@@ -157,6 +157,13 @@ textarea.f{resize:vertical;min-height:96px}
 .sptl{position:relative;height:22px;margin-top:4px}.sptl .ln,.sptl .fl{position:absolute;left:0;top:9px;height:4px;border-radius:2px}.sptl .ln{right:0;background:rgba(255,255,255,.08)}.sptl .fl{background:linear-gradient(90deg,var(--acc),var(--accl))}
 .sptl .dt{position:absolute;top:5px;width:12px;height:12px;border-radius:50%;background:#3a3431;transform:translateX(-50%);border:2px solid var(--card,#1b1716)}.sptl .dt.on{background:var(--acc)}.sptl .nw{position:absolute;top:0;width:2px;height:22px;background:#fff;border-radius:1px}
 .sph{display:flex;justify-content:space-between;font:10px var(--m);color:var(--mut,#8c8580)}
+.hpc{display:grid;justify-items:center;gap:8px;width:230px;flex:none}
+.hcmp{font:11px var(--m);color:rgba(255,255,255,.68);text-align:center}
+.hbd{display:grid;gap:5px;width:100%}
+.hbr{display:grid;grid-template-columns:78px 1fr 52px;align-items:center;gap:8px;font-size:12px}.hbr>span:first-child{color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbr .b{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.hbr .b i{display:block;height:100%;border-radius:3px;background:var(--acc);transition:width .5s}
+.hbr .v{font:10.5px var(--m);color:rgba(255,255,255,.6);text-align:right;white-space:nowrap}
+@media(max-width:640px){.hpc{width:100%}}
 .nxc{margin-top:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;display:grid;gap:6px;max-width:440px}
 .nxc .lb{font:500 10.5px var(--m);letter-spacing:.08em;color:rgba(255,255,255,.75)}
 .nxt{display:flex;justify-content:space-between;align-items:center;gap:8px}.nxd{font:11px var(--m);color:rgba(255,255,255,.8);display:flex;align-items:center;gap:4px}.nxd svg{width:12px;height:12px}
@@ -582,7 +589,7 @@ let LK=FB?null:'lifepro2.v1';
 const loadLocal=k=>{try{const x=JSON.parse(localStorage.getItem(k));return x&&x.v===1?x:null}catch(e){return null}};
 let S=(LK&&loadLocal(LK))||blank();
 function DEFSUPP(){return[{id:'s_vd',n:'Vitamina D',sl:'m',c:'#fbbf24'},{id:'s_k2',n:'K2',sl:'m',c:'#34d399'},{id:'s_o3',n:'Omega 3',sl:'m',c:'#f59e0b',g:1},{id:'s_cr',n:'Creatina',sl:'t',c:'#5eead4'},{id:'s_mg',n:'Magnesio',sl:'n',c:'#a78bfa'}]}
-function migrate(){if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
+function migrate(){if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(!S.pwV2){S.pwV2=1;if(S.pw){S.pw.tasks=PW.tasks;S.pw.habits=PW.habits;S.pw.supp=PW.supp;delete S.pw.top3}}if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
 migrate();
 let docRef=null,dbOk=false,saveT=null,sync=FB?'Saved in this browser · sign in to sync':'Saved in this browser';
 function save(){
@@ -609,12 +616,13 @@ const dayEvents=d=>S.ev.filter(e=>occurs(e,d)).map(e=>({...e,done:evDone(e,d),au
 const catOf=id=>S.cats.find(c=>c.id===id)||null;
 const ccss=id=>{const c=catOf(id);return c?`--cc:${/^#[0-9a-f]{6}$/i.test(c.c)?c.c:'#888888'}`:''};
 const mv=d=>(S.moveH[d]||[]).reduce((a,b)=>a+b,0);
-const PW={tasks:40,habits:20,move:15,steps:15,sleep:10};
+const PW={tasks:35,habits:15,move:15,steps:15,sleep:10,supp:10};
 function pctParts(d){
  const P=[],add=(k,lb,v,det)=>P.push({k,lb,v:Math.max(0,Math.min(1,v)),w:(S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]),det});
  const ev=dayEvents(d),td=(S.todos||[]).filter(t=>t.d&&t.dd===d),tot=ev.length+td.length,dn=ev.filter(e=>e.done).length+td.length;
  if(tot)add('tasks',L('Tasks (plan + to-do)','Tareas (plan + to-do)'),dn/tot,`${dn}/${tot}`);
  if(S.habits.length){const n=S.habits.filter(h=>hDoneOn(h,d)).length;add('habits',L('Habits','Hábitos'),n/S.habits.length,`${n}/${S.habits.length}`)}
+ if(S.supp&&S.supp.length){const l=S.suppLog[d]||[],k=S.supp.filter(x=>l.includes(x.id)).length;add('supp',L('Supplements','Suplementos'),k/S.supp.length,`${k}/${S.supp.length}`)}
  add('move',L('Move','Movimiento'),moveOf(d)/S.goals.move,`${moveOf(d)}/${S.goals.move} min`);
  {const g=gDay(d);if(g&&g.steps!=null){const sg=g.stepGoal||8000;add('steps',L('Steps','Pasos'),g.steps/sg,`${g.steps.toLocaleString(LANG)}/${sg.toLocaleString(LANG)}`)}}
  {const s=sleepOf(d);if(s!=null)add('sleep',L('Sleep','Sueño'),s/S.goals.sleep,`${s}/${S.goals.sleep} h`)}
@@ -655,6 +663,7 @@ function suppCard(T){
  <div class="sph"><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
 </section>`;
 }
+const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 function nextUp(){
  const n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
  for(let i=0;i<8;i++){const d=ds(addD(n,i)),e=dayEvents(d).find(x=>!x.done&&x.time&&(i||x.time>now));if(e){const[h,m]=e.time.split(':').map(Number),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i,h,m);return{e,d,i,mins:Math.max(0,Math.round((t-n)/6e4))}}}
@@ -778,7 +787,9 @@ function vToday(){
   <div class="date">${MON[n.getMonth()].toUpperCase()} <em>${n.getDate()}</em></div>
   <div class="gr">${L({morning:'Good morning',afternoon:'Good afternoon',evening:'Good evening'}[greet],{morning:'Buenos días',afternoon:'Buenas tardes',evening:'Buenas noches'}[greet])}${S.name?', '+esc(S.name):''}.${bday?' 🎂 '+L('Happy birthday!','¡Feliz cumpleaños!'):''}</div>
   ${nxHTML()}
- </div><button class="ringb" data-act="pctinfo" aria-label="${L('How today\'s % is calculated','Cómo se calcula el % de hoy')}">${ring(p,118,Math.round(p*100)+'<span style="font-size:16px">%</span>','today')}</button></div>
+ </div><div class="hpc"><button class="ringb" data-act="pctinfo" aria-label="${L('How today\'s % is calculated','Cómo se calcula el % de hoy')}">${ring(p,118,Math.round(p*100)+'<span style="font-size:16px">%</span>','today')}</button>${(()=>{const yd=pct(ds(addD(n,-1))),wk=[1,2,3,4,5,6,7].map(i=>pct(ds(addD(n,-i)))),wa=wk.reduce((x,y)=>x+y,0)/7,dif=Math.round((p-yd)*100);
+ return `<div class="hcmp">${dif>=0?'▲':'▼'} ${Math.abs(dif)} ${L('pts vs yesterday','pts vs. ayer')} · ${L('week avg','media semana')} ${Math.round(wa*100)} %</div>
+ <div class="hbd">${pctParts(T).map(x=>`<div class="hbr"><span>${x.lb.replace(/ \(.*\)/,'')}</span><div class="b"><i style="width:${Math.round(x.v*100)}%"></i></div><span class="v">${shortDet(x.det)}</span></div>`).join('')}</div>`})()}</div></div>
  <div class="hfoot"><span>${L(`${left} days to ${Y+1}`,`${left} días para ${Y+1}`)}</span><span>${MONN[n.getMonth()]} ${Y}</span></div>
  <div class="bar"><i style="width:${yp}%"></i></div>
  ${S.sample?'<div class="smp">Sample data to get you started. Change it or clear it in Me.</div>':''}
@@ -1009,7 +1020,7 @@ function vMe(){
 </section>
 <section class="c">${hd('target','Daily goals')}
  <div class="two">${fld('Sleep (hours)','g.sleep',g.sleep,'number','min="4" max="12" step="0.5"')}${fld('Move (minutes)','g.move',g.move,'number','min="5" max="300"')}${fld('Reading (pages)','g.read',g.read,'number','min="1" max="500"')}</div>
- <div class="fl"><span>${L("Weight of each part in today's %","Peso de cada parte en el % de hoy")}</span><div class="two">${Object.keys(PW).map(k=>`<label class="fl"><span>${{tasks:L('Tasks','Tareas'),habits:L('Habits','Hábitos'),move:L('Move','Movimiento'),steps:L('Steps','Pasos'),sleep:L('Sleep','Sueño'),}[k]}</span><input class="f" type="number" min="0" max="100" step="5" data-in="pw.${k}" value="${S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]}"></label>`).join('')}</div></div>
+ <div class="fl"><span>${L("Weight of each part in today's %","Peso de cada parte en el % de hoy")}</span><div class="two">${Object.keys(PW).map(k=>`<label class="fl"><span>${{tasks:L('Tasks','Tareas'),habits:L('Habits','Hábitos'),move:L('Move','Movimiento'),steps:L('Steps','Pasos'),sleep:L('Sleep','Sueño'),supp:L('Supplements','Suplementos')}[k]}</span><input class="f" type="number" min="0" max="100" step="5" data-in="pw.${k}" value="${S.pw&&S.pw[k]!=null?S.pw[k]:PW[k]}"></label>`).join('')}</div></div>
  ${hd('star','Year checklist')}
  <div>${S.yearList.map(y=>`<div class="ml"><span>${esc(y.t)}</span><button class="x" data-act="yldel" data-id="${y.id}" aria-label="Remove">${ic('x')}</button></div>`).join('')}</div>
  <input class="f" data-enter="yladd" placeholder="Add a step toward the goal" aria-label="Add year step">
