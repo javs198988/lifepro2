@@ -164,6 +164,16 @@ textarea.f{resize:vertical;min-height:96px}
 .fti{display:flex;align-items:center;gap:10px;font:24px/1 var(--d);text-transform:uppercase;letter-spacing:.02em}.fti svg{width:26px;height:26px;color:var(--acc)}
 .fimp{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .fdn{display:flex;align-items:center;gap:22px;flex-wrap:wrap}.fdl{flex:1;min-width:220px;display:grid;gap:8px}.fdi{display:grid;grid-template-columns:12px 1fr 48px 80px;align-items:center;gap:10px;font-size:13px}.fdi i{width:12px;height:12px;border-radius:3px}.fdi b{text-align:right;font:600 13px var(--m)}.fdi .mono{text-align:right}
+.ftab{margin-left:6px}
+.fbud{width:80px;display:inline-block;border:1px solid var(--line)!important;padding:2px 6px!important}
+.fbl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.fbg{border:1px solid;border-radius:14px;padding:10px 12px;display:grid;gap:4px;background:rgba(255,255,255,.02);align-content:start}
+.fbt{font:600 11px var(--m);letter-spacing:.08em;text-transform:uppercase}.fbv{font:600 22px var(--d)}
+.fbr{display:flex;align-items:center;gap:6px;font-size:13px}.fbr .fnm{flex:1}.fmv{width:84px!important;min-width:0!important;flex:none}
+.fbadd{padding:5px 8px!important;font-size:12px!important;background:transparent!important;border-style:dashed!important}
+.fai{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid rgba(255,255,255,.05);font-size:13px}.fait{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fst{font-size:11px;padding:4px 9px;border-radius:999px;min-width:78px;border:none;cursor:pointer}
+.s-pagado{background:rgba(74,222,128,.15);color:#86efac}.s-pendiente{background:rgba(248,113,113,.18);color:#fca5a5}.s-parcial{background:rgba(251,191,36,.18);color:#fcd34d}.s-fondos{background:rgba(96,165,250,.18);color:#93c5fd}
 .fyn{font-weight:600!important;color:var(--ink)!important}
 .fox td{color:var(--mute);font-style:italic}
 .fyr{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.fyr button{padding:6px 10px;border-radius:999px;font:12px var(--m);color:var(--mute);background:rgba(255,255,255,.04);border:1px solid var(--line)}.fyr button.on{background:#f5f2ee;color:#151110;border-color:#f5f2ee}
@@ -712,7 +722,7 @@ function suppCard(T0){
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
 if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const BUILD='2026-12-18 10:31';
+const BUILD='2026-12-18 10:42';
 const TZLIST=[["Argentina", [["Buenos Aires", "America/Argentina/Buenos_Aires"]]], ["Bolivia", [["La Paz", "America/La_Paz"]]], ["Brasil", [["São Paulo", "America/Sao_Paulo"], ["Manaos", "America/Manaus"]]], ["Canadá", [["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"]]], ["Chile", [["Santiago", "America/Santiago"]]], ["Colombia", [["Bogotá", "America/Bogota"]]], ["Costa Rica", [["San José", "America/Costa_Rica"]]], ["Cuba", [["La Habana", "America/Havana"]]], ["Ecuador", [["Guayaquil / Quito", "America/Guayaquil"], ["Galápagos", "Pacific/Galapagos"]]], ["El Salvador", [["San Salvador", "America/El_Salvador"]]], ["España", [["Madrid", "Europe/Madrid"], ["Canarias", "Atlantic/Canary"]]], ["Estados Unidos", [["Nueva York (Este)", "America/New_York"], ["Chicago (Centro)", "America/Chicago"], ["Denver (Montaña)", "America/Denver"], ["Los Ángeles (Pacífico)", "America/Los_Angeles"], ["Miami", "America/New_York"]]], ["Guatemala", [["Guatemala", "America/Guatemala"]]], ["Honduras", [["Tegucigalpa", "America/Tegucigalpa"]]], ["México", [["Ciudad de México", "America/Mexico_City"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"]]], ["Nicaragua", [["Managua", "America/Managua"]]], ["Panamá", [["Panamá", "America/Panama"]]], ["Paraguay", [["Asunción", "America/Asuncion"]]], ["Perú", [["Lima", "America/Lima"]]], ["Puerto Rico", [["San Juan", "America/Puerto_Rico"]]], ["República Dominicana", [["Santo Domingo", "America/Santo_Domingo"]]], ["Uruguay", [["Montevideo", "America/Montevideo"]]], ["Venezuela", [["Caracas", "America/Caracas"]]], ["Alemania", [["Berlín", "Europe/Berlin"]]], ["Francia", [["París", "Europe/Paris"]]], ["Italia", [["Roma", "Europe/Rome"]]], ["Portugal", [["Lisboa", "Europe/Lisbon"]]], ["Reino Unido", [["Londres", "Europe/London"]]], ["Suiza", [["Zúrich", "Europe/Zurich"]]], ["Emiratos Árabes", [["Dubái", "Asia/Dubai"]]], ["Japón", [["Tokio", "Asia/Tokyo"]]], ["Australia", [["Sídney", "Australia/Sydney"]]]];
 function tzOff(z){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName');return (p&&p.value||'GMT').replace('GMT','UTC')}catch(e){return''}}
 function tzName(z){for(const[c,l]of TZLIST)for(const[n,id]of l)if(id===z)return c+' · '+n;return z}
@@ -1034,18 +1044,57 @@ function finChart(t){const mx=Math.max(1,...t.inc,...t.egr),H=150,y0=14,gap=50,b
  t.inc.forEach((v,i)=>{const x=44+i*gap;h+=`<rect x="${x}" y="${y0+H-v/mx*H}" width="${bw}" height="${v/mx*H}" rx="3" style="fill:var(--acc)"><title>${MONN[i]}: ${L('income','ingresos')} ${money(v)}</title></rect><rect x="${x+bw+2}" y="${y0+H-t.egr[i]/mx*H}" width="${bw}" height="${t.egr[i]/mx*H}" rx="3" fill="#5c5450"><title>${MONN[i]}: ${L('expenses','egresos')} ${money(t.egr[i])}</title></rect><text x="${x+bw}" y="${y0+H+15}" text-anchor="middle" fill="#8c8580" font-size="11">${MON[i].slice(0,1).toUpperCase()}</text>`;if(v||t.egr[i])pts.push([x+bw,zy-t.net[i]/mxn*36,t.net[i],i])});
  if(pts.length)h+=`<line x1="34" x2="640" y1="${zy}" y2="${zy}" stroke="rgba(94,234,212,.25)" stroke-dasharray="3 3"/><polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#5eead4" stroke-width="2"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${p[2]>=0?'#5eead4':'#f87171'}"><title>${MONN[p[3]]}: ${L('savings','ahorro')} ${p[2]>=0?'+':''}${money(p[2])}</title></circle>`).join('');
  return `<svg viewBox="0 0 650 185" width="100%" role="img" aria-label="${L('Monthly income and expenses','Ingresos y egresos por mes')}">${h}</svg>`}
+let finTab='year',finMonth=null,finMEdit=false;
+const FST=['pendiente','pagado','parcial','fondos'],FSTN={pendiente:['Pending','Pendiente'],pagado:['Paid','Pagado'],parcial:['Partial','Parcial'],fondos:['Funds','Fondos']},FSTC={pagado:'#4ade80',pendiente:'#f87171',parcial:'#fbbf24',fondos:'#60a5fa'},FCOL=['#d8a6c8','#f2c744','#60a5fa','#fb923c','#a78bfa','#5eead4','#f87171','#4ade80'];
+function finMonthGet(k,create){S.fin.months=S.fin.months||{};let M=S.fin.months[k];if(M||!create)return M;
+ const prev=Object.keys(S.fin.months).filter(x=>x<k).sort().pop(),P=prev&&S.fin.months[prev];
+ M=P?{budget:P.budget||0,acc:P.acc.map(a=>({id:uid(),n:a.n,c:a.c,items:a.items.map(i=>({id:uid(),n:i.n,v:i.v,st:'pendiente'}))})),bal:P.bal.map(g=>({id:uid(),n:g.n,c:g.c,items:g.items.map(i=>({id:uid(),n:i.n,v:i.v}))}))}
+  :{budget:0,acc:[{id:uid(),n:'Zelle',c:FCOL[0],items:[]},{id:uid(),n:'Binance',c:FCOL[1],items:[]}],bal:[{id:uid(),n:L('Funds','Fondos'),c:FCOL[2],items:[]},{id:uid(),n:L('Savings','Ahorro'),c:FCOL[5],items:[]}]};
+ S.fin.months[k]=M;return M}
+const mk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+function finTabs(){return `<div class="fyr ftab"><button class="${finTab==='year'?'on':''}" data-act="fintab" data-t="year">${L('Year','Año')}</button><button class="${finTab==='month'?'on':''}" data-act="fintab" data-t="month">${L('Month','Mes')}</button></div>`}
+function vFinMonth(){
+ if(!finMonth)finMonth=mk(NOW());const M=finMonthGet(finMonth,true),[yy,mm]=finMonth.split('-').map(Number),Y=S.fin.years&&S.fin.years[String(yy)];
+ const incRows=Y?Y.inc.map(r=>[r.n,+r.m[mm-1]||0]).filter(x=>x[1]>0):[],inc=fsum(incRows.map(x=>x[1]));
+ const all=M.acc.flatMap(a=>a.items),tot=fsum(all.map(i=>i.v)),by=s=>fsum(all.filter(i=>i.st===s).map(i=>i.v)),paid=by('pagado'),btot=fsum(M.bal.flatMap(g=>g.items.map(i=>i.v)));
+ const ed=finMEdit,mon=cap(MONN[mm-1])+' '+yy;
+ const nIn=(v,a,extra)=>`<input type="number" inputmode="decimal" step="any" class="fc fmv" value="${v?+(+v).toFixed(2):''}" placeholder="0" ${a} aria-label="${L('Amount','Monto')}"${extra||''}>`;
+ return `<div class="grid">
+<section class="c s4 fhd"><div class="row wrap" style="gap:10px"><div class="fti">${ic('wallet')}<span>${L('Finances','Finanzas')}</span></div>${finTabs()}<span class="sp"></span>
+ <div class="fyr"><button class="fyn" data-act="finmon" data-n="-1" aria-label="${L('Previous month','Mes anterior')}">‹</button><button class="on" style="min-width:130px">${mon}</button><button class="fyn" data-act="finmon" data-n="1" aria-label="${L('Next month','Mes siguiente')}">›</button></div>
+ <button class="pill" data-act="finmedit">${ed?L('Done','Listo'):L('Edit','Editar')}</button></div></section>
+<section class="c"><span class="mono">${L('INCOME THIS MONTH','INGRESOS DEL MES')}</span><div class="num" style="font-size:38px;color:#4ade80">${money(inc)}</div><span class="mono fnm">${incRows.map(x=>esc(x[0])+' '+money(x[1])).join(' · ')||L('Fill it in the Year tab','Se rellena en la pestaña Año')}</span></section>
+<section class="c"><span class="mono">${L('FIXED EXPENSES','GASTOS FIJOS')}</span><div class="num" style="font-size:38px;color:#f87171">${money(tot)}</div><span class="mono">${L('budget','presupuesto')} <input type="number" class="fc fbud" value="${M.budget||''}" placeholder="0" data-fbud aria-label="${L('Budget','Presupuesto')}">${M.budget?` · <span style="color:${tot>M.budget?'#fca5a5':'#86efac'}">${tot>M.budget?'+':'−'}${money(Math.abs(tot-M.budget))}</span>`:''}</span></section>
+<section class="c"><span class="mono">${L('PAID','PAGADO')}</span><div class="num" style="font-size:38px">${money(paid)}</div><div class="bar"><i style="width:${tot?paid/tot*100:0}%;background:#4ade80"></i></div><span class="mono">${['pendiente','parcial','fondos'].map(s=>L(FSTN[s][0],FSTN[s][1]).toLowerCase()+' '+money(by(s))).join(' · ')}</span></section>
+<section class="c"><span class="mono">${L('LEFT THIS MONTH','LIBRE DEL MES')}</span><div class="num" style="font-size:38px;color:${inc-tot>=0?'#5eead4':'#f87171'}">${money(inc-tot)}</div><span class="mono">${L('income − fixed','ingresos − fijos')}</span></section>
+<section class="c s4"><div class="row">${hd('chart',L('Balance distribution','Distribución de saldos'),money(btot))}<span class="sp"></span>${ed?`<button class="pill" style="min-height:30px;font-size:12px" data-act="finbaladd">+ ${L('Group','Grupo')}</button>`:''}</div>
+ <div class="bar" style="height:12px;display:flex">${M.bal.map(g=>{const v=fsum(g.items.map(i=>i.v));return v>0?`<i style="width:${v/(btot||1)*100}%;background:${g.c}" title="${esc(g.n)} ${money(v)}"></i>`:''}).join('')}</div>
+ <div class="fbl">${M.bal.map((g,gi)=>`<div class="fbg" style="border-color:${g.c}66"><div class="row" style="gap:6px">${ed?`<input class="fni" value="${esc(g.n)}" data-fbn="${gi}" style="color:${g.c};width:100%">`:`<span class="fbt fnm" style="color:${g.c}">${esc(g.n)}</span>`}${ed?`<button class="x" data-act="finbaldel" data-g="${gi}" aria-label="${L('Delete group','Borrar grupo')}">${ic('x')}</button>`:''}</div>
+  <div class="fbv">${money(fsum(g.items.map(i=>i.v)))}</div>
+  ${g.items.map((it,ii)=>`<div class="fbr">${ed?`<input class="fni" value="${esc(it.n)}" data-fbin="${gi}.${ii}" style="flex:1;width:auto">`:`<span class="fnm">${esc(it.n)}</span>`}${nIn(it.v,`data-fbiv="${gi}.${ii}"`)}${ed?`<button class="x" data-act="finbalidel" data-g="${gi}" data-i="${ii}" aria-label="${L('Delete','Borrar')}">${ic('x')}</button>`:''}</div>`).join('')}
+  <input class="f fbadd" data-enter="finbalitem" data-g="${gi}" placeholder="+ ${L('Add line','Añadir línea')}" aria-label="${L('Add line','Añadir línea')}"></div>`).join('')}</div>
+</section>
+${M.acc.map((a,ai)=>{const t=fsum(a.items.map(i=>i.v));return `<section class="c s2"><div class="row" style="gap:8px">${ed?`<input class="fni" value="${esc(a.n)}" data-fan="${ai}" style="color:${a.c}">`:`<span class="lb fnm" style="color:${a.c}">● ${esc(a.n)}</span>`}<span class="sp"></span><span class="mono">${a.items.filter(i=>i.st==='pagado').length}/${a.items.length} ${L('paid','pagados')}</span><b>${money(t)}</b>${ed?`<button class="x" data-act="finaccdel" data-a="${ai}" aria-label="${L('Delete account','Borrar cuenta')}">${ic('x')}</button>`:''}</div>
+ <div class="bar" style="display:flex">${FST.map(s=>{const v=fsum(a.items.filter(i=>i.st===s).map(i=>i.v));return v?`<i style="width:${v/(t||1)*100}%;background:${FSTC[s]}"></i>`:''}).join('')}</div>
+ <div>${a.items.map((it,ii)=>`<div class="fai">${ed?`<input class="fni" value="${esc(it.n)}" data-fain="${ai}.${ii}" style="flex:1;width:auto">`:`<span class="fnm fait">${esc(it.n)}</span>`}${nIn(it.v,`data-faiv="${ai}.${ii}"`)}<button class="fst s-${it.st}" data-act="finst" data-a="${ai}" data-i="${ii}">${L(FSTN[it.st][0],FSTN[it.st][1])}</button>${ed?`<button class="x" data-act="finaidel" data-a="${ai}" data-i="${ii}" aria-label="${L('Delete','Borrar')}">${ic('x')}</button>`:''}</div>`).join('')||`<p class="mono" style="margin:4px 0">${L('No fixed expenses yet.','Sin gastos fijos todavía.')}</p>`}</div>
+ <input class="f fbadd" data-enter="finaccitem" data-a="${ai}" placeholder="+ ${L('Add expense: name amount (e.g. Internet 50)','Añadir gasto: nombre monto (p. ej. Internet 50)')}" aria-label="${L('Add expense','Añadir gasto')}">
+</section>`}).join('')}
+${ed?`<section class="c s2"><input class="f" data-enter="finaccadd" placeholder="+ ${L('New account (e.g. Bank, Cash)','Nueva cuenta (p. ej. Banco, Efectivo)')}" aria-label="${L('New account','Nueva cuenta')}"></section>`:''}
+<section class="c s4"><span class="mono">${L('Tap a status to change it: Pending → Paid → Partial → Funds. A new month copies the fixed expenses (as pending) and the balances of the previous one.','Toca un estado para cambiarlo: Pendiente → Pagado → Parcial → Fondos. Cada mes nuevo copia los gastos fijos (en pendiente) y los saldos del anterior.')}</span></section>
+</div>`}
 function vFin(){
  const cy=String(NOW().getFullYear());
  if(!S.fin||!Object.keys(S.fin.years||{}).length)return `<div class="grid"><section class="c s4">${hd('wallet',L('Finances','Finanzas'))}
   <p class="mono" style="margin:0">${L('Import your finances file (.json) or start from scratch.','Importa tu archivo de finanzas (.json) o empieza desde cero.')}</p>
   <div class="row wrap"><label class="cta" style="cursor:pointer">${ic('down')} ${L('Import file','Importar archivo')}<input type="file" accept=".json,application/json" data-finimp hidden></label><button class="pill" data-act="finstart">${L(`Start ${cy} from scratch`,`Empezar ${cy} desde cero`)}</button></div></section></div>`;
+ if(finTab==='month')return vFinMonth();
  const ys=Object.keys(S.fin.years).sort();if(!finYear||!S.fin.years[finYear])finYear=ys.includes(cy)?cy:ys[ys.length-1];
  const Y=S.fin.years[finYear],t=finTot(Y),act=t.inc.map((v,m)=>v||t.egr[m]?1:0),nm=fsum(act)||1,pos=t.net.filter((v,m)=>act[m]&&v>0).length,rate=t.ti?(t.ti-t.te)/t.ti*100:0;
  const srcs=Y.inc.map(r=>[r.n,fsum(r.m)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),smax=srcs.length?srcs[0][1]:1;
  const hist=ys.map(y=>{const q=finTot(S.fin.years[y]);return[y,q.ti,q.te]}),hmx=Math.max(1,...hist.flatMap(x=>[x[1],x[2]]));
  const otrS=[...Y.otr].sort((a,b)=>b.m-a.m);
  return `<div class="grid">
-<section class="c s4 fhd"><div class="row wrap" style="gap:10px"><div class="fti">${ic('wallet')}<span>${L('Finances','Finanzas')}</span></div><span class="sp"></span>
+<section class="c s4 fhd"><div class="row wrap" style="gap:10px"><div class="fti">${ic('wallet')}<span>${L('Finances','Finanzas')}</span></div>${finTabs()}<span class="sp"></span>
  ${(()=>{const end=Math.max(4,ys.length-finOff),vis=ys.slice(Math.max(0,end-4),end);return `<div class="fyr">${end>4?`<button class="fyn" data-act="finwin" data-n="1" aria-label="${L('Earlier years','Años anteriores')}">‹</button>`:''}${vis.map(y=>`<button class="${y===finYear?'on':''}" data-act="finyear" data-y="${y}">${y}</button>`).join('')}${finOff>0?`<button class="fyn" data-act="finwin" data-n="-1" aria-label="${L('Later years','Años siguientes')}">›</button>`:''}<button class="fyn" data-act="finnewyear" aria-label="${L('Add year','Añadir año')}">+ ${+ys[ys.length-1]+1}</button></div>`})()}
  <label class="pill fimp">${L('Import','Importar')}<input type="file" accept=".json,application/json" data-finimp hidden></label>
  ${FB?`<button class="pill" data-act="finexport">${L('Export','Exportar')}</button>`:''}</div></section>
@@ -1404,6 +1453,15 @@ const A={
  install(){if(!instEv)return;instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;render()})},
  async hardreload(){toast(L('Updating…','Actualizando…'));try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.update().catch(()=>{})))}if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())},
  finyear(d){finYear=d.y;render()},
+ fintab(d){finTab=d.t;render()},
+ finmon(d){const[y,m]=finMonth.split('-').map(Number);finMonth=mk(new Date(y,m-1+(+d.n),1));render()},
+ finmedit(){finMEdit=!finMEdit;render()},
+ finst(d){const it=S.fin.months[finMonth].acc[+d.a].items[+d.i];it.st=FST[(FST.indexOf(it.st)+1)%FST.length];save();render()},
+ finaidel(d){S.fin.months[finMonth].acc[+d.a].items.splice(+d.i,1);save();render()},
+ finaccdel(d){const M=S.fin.months[finMonth],a=M.acc[+d.a];confirmBox(L(`Delete the account "${a.n}" for this month?`,`¿Borrar la cuenta "${a.n}" de este mes?`),'Delete',()=>{M.acc.splice(+d.a,1);save();render()})},
+ finbaladd(){const M=S.fin.months[finMonth];M.bal.push({id:uid(),n:L('New group','Nuevo grupo'),c:FCOL[(M.bal.length+2)%FCOL.length],items:[]});save();render()},
+ finbaldel(d){const M=S.fin.months[finMonth],g=M.bal[+d.g];confirmBox(L(`Delete the group "${g.n}"?`,`¿Borrar el grupo "${g.n}"?`),'Delete',()=>{M.bal.splice(+d.g,1);save();render()})},
+ finbalidel(d){S.fin.months[finMonth].bal[+d.g].items.splice(+d.i,1);save();render()},
  finnewyear(){const ys=Object.keys(S.fin.years).sort(),y=String(+ys[ys.length-1]+1);finYearNew(y);finYear=y;finOff=0;save();render();toast(L(`${y} created`,`${y} creado`))},
  finstart(){const y=String(NOW().getFullYear());finYearNew(y);finYear=y;save();render()},
  finedit(d){finEdit=finEdit===d.k?null:d.k;render()},
@@ -1411,7 +1469,7 @@ const A={
  findel(d){const Y=S.fin.years[finYear],row=Y[d.k][+d.r];if(!row)return;confirmBox(L(`Delete "${row.n}" and its amounts for ${finYear}?`,`¿Borrar "${row.n}" y sus montos de ${finYear}?`),'Delete',()=>{Y[d.k].splice(+d.r,1);save();render()})},
  finotr(){const m=+$('#fo-m').value,t=$('#fo-t').value.trim(),v=+$('#fo-v').value;if(!t)return $('#fo-t').focus();if(!(v>0))return $('#fo-v').focus();S.fin.years[finYear].otr.push({id:uid(),m,t,v});save();render();toast(L('Added','Añadido'))},
  finotrdel(d){const Y=S.fin.years[finYear];Y.otr=Y.otr.filter(o=>o.id!==d.id);save();render()},
- finexport(){const b=new Blob([JSON.stringify({v:1,years:S.fin.years})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='finanzas-lifepro.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
+ finexport(){const b=new Blob([JSON.stringify({v:1,years:S.fin.years,months:S.fin.months||{}})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='finanzas-lifepro.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
  suppday(d){suppDay=d.d;render()},
  suppedit(){suppEdit=!suppEdit;render()},
  suppdel(d){S.supp=S.supp.filter(x=>x.id!==d.id);save();render()},
@@ -1516,6 +1574,9 @@ const ENTER={
  planadd(v){const r=parse(v);if(r&&r.kind==='ev'){r.e.date=r.e.rep?today():r.e.date;S.ev.push(r.e)}else if(r){S.ev.push({id:uid(),t:r.t,time:null,date:today(),dur:60,rep:null,dn:{},sub:''})}toast('Added to today')},
  weekadd(v){toast(L('Added ','Añadido: ')+addParsed([v]))},
  suppadd(v){const sl=(document.getElementById('suppsl')||{}).value||'m',C=['#fbbf24','#34d399','#5eead4','#a78bfa','#f9a8d4','#60a5fa','#f87171'];S.supp.push({id:uid(),n:v,sl,c:C[S.supp.length%C.length]})},
+ finbalitem(v,t){const m=v.match(/^(.*?)\s+(-?[\d.,]+)$/),n=m?m[1]:v,a=m?+m[2].replace(',','.'):0;S.fin.months[finMonth].bal[+t.dataset.g].items.push({id:uid(),n,v:a})},
+ finaccitem(v,t){const m=v.match(/^(.*?)\s+([\d.,]+)$/),n=m?m[1]:v,a=m?+m[2].replace(',','.'):0;S.fin.months[finMonth].acc[+t.dataset.a].items.push({id:uid(),n,v:a,st:'pendiente'})},
+ finaccadd(v){const M=S.fin.months[finMonth];M.acc.push({id:uid(),n:v,c:FCOL[M.acc.length%FCOL.length],items:[]})},
  finadd(v,t){const k=t.dataset.k,Y=S.fin.years[finYear];if(Y[k].some(r=>r.n.toLowerCase()===v.toLowerCase()))return toast(L('Already exists','Ya existe'));Object.keys(S.fin.years).filter(y=>y>=finYear).forEach(y=>{const Z=S.fin.years[y];if(!Z[k].some(r=>r.n.toLowerCase()===v.toLowerCase()))Z[k].push({n:v,m:Array(12).fill(0)})})},
  habitadd(v){S.habits.push({id:uid(),n:v,log:{}})},
  todoadd(v){S.ev.push({id:uid(),t:v,date:today(),time:null,dur:60,dn:{}})},
@@ -1541,9 +1602,17 @@ app.addEventListener('keydown',e=>{
  if(t.id==='dump'&&e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();A.sort()}
 });
 app.addEventListener('change',e=>{const t=e.target,ds_=t.dataset||{};
+ const MM=S.fin&&S.fin.months&&finMonth&&S.fin.months[finMonth],num=x=>Math.round((+String(x).replace(',','.')||0)*100)/100,rr=()=>{save();const y=scrollY;render();scrollTo(0,y)};
+ if(MM&&ds_.fbud!=null){MM.budget=num(t.value);return rr()}
+ if(MM&&ds_.fbiv){const[g,i]=ds_.fbiv.split('.').map(Number);MM.bal[g].items[i].v=num(t.value);return rr()}
+ if(MM&&ds_.faiv){const[a,i]=ds_.faiv.split('.').map(Number);MM.acc[a].items[i].v=num(t.value);return rr()}
+ if(MM&&ds_.fbin){const[g,i]=ds_.fbin.split('.').map(Number);if(t.value.trim()){MM.bal[g].items[i].n=t.value.trim();save()}return}
+ if(MM&&ds_.fain){const[a,i]=ds_.fain.split('.').map(Number);if(t.value.trim()){MM.acc[a].items[i].n=t.value.trim();save()}return}
+ if(MM&&ds_.fbn){if(t.value.trim()){MM.bal[+ds_.fbn].n=t.value.trim();save()}return}
+ if(MM&&ds_.fan){if(t.value.trim()){MM.acc[+ds_.fan].n=t.value.trim();save()}return}
  if(ds_.fc){const Y=S.fin.years[finYear];Y[ds_.fc][+ds_.r].m[+ds_.m]=Math.round((+t.value||0)*100)/100;save();const y=scrollY;render();scrollTo(0,y);return}
  if(ds_.fn){const v=t.value.trim(),k=ds_.fn,row=S.fin.years[finYear][k][+ds_.r];if(v&&row&&v!==row.n){const old=row.n;Object.keys(S.fin.years).filter(y=>y>finYear).forEach(y=>{const q=S.fin.years[y][k].find(x=>x.n===old);if(q)q.n=v});row.n=v;save();render();toast(L(`Renamed in ${finYear} and later years`,`Renombrado en ${finYear} y años siguientes`))}return}
- if(ds_.finimp!=null&&t.files&&t.files[0]){const f=t.files[0];f.text().then(x=>{let j;try{j=JSON.parse(x)}catch(err){return toast(L('Not a valid file','Archivo no válido'))}if(!j||!j.years)return toast(L('Not a valid file','Archivo no válido'));const go=()=>{S.fin={v:1,years:j.years};finYear=null;save();render();toast(L(`Imported ${Object.keys(j.years).length} years`,`Importados ${Object.keys(j.years).length} años`))};S.fin&&Object.keys(S.fin.years||{}).length?confirmBox(L('Replace the finances you have now with this file?','¿Reemplazar las finanzas que tienes ahora por este archivo?'),'Import',go):go()});return}
+ if(ds_.finimp!=null&&t.files&&t.files[0]){const f=t.files[0];f.text().then(x=>{let j;try{j=JSON.parse(x)}catch(err){return toast(L('Not a valid file','Archivo no válido'))}if(j&&j.months&&!j.years){if(!S.fin)S.fin={v:1,years:{}};S.fin.months=Object.assign(S.fin.months||{},j.months);(j.incSet||[]).forEach(([y,n,m,v])=>{const Y=S.fin.years[y];if(!Y)return;let row=Y.inc.find(x=>x.n.toLowerCase()===String(n).toLowerCase());if(!row){row={n,m:Array(12).fill(0)};Y.inc.push(row)}row.m[m]=v});save();render();return toast(L(`Imported ${Object.keys(j.months).length} month(s)`,`Importado(s) ${Object.keys(j.months).length} mes(es)`))}if(!j||!j.years)return toast(L('Not a valid file','Archivo no válido'));const go=()=>{S.fin={v:1,years:j.years,months:Object.assign((S.fin&&S.fin.months)||{},j.months||{})};finYear=null;save();render();toast(L(`Imported ${Object.keys(j.years).length} years`,`Importados ${Object.keys(j.years).length} años`))};S.fin&&Object.keys(S.fin.years||{}).length?confirmBox(L('Replace the finances you have now with this file?','¿Reemplazar las finanzas que tienes ahora por este archivo?'),'Import',go):go()});return}
 });
 app.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.tz!=null){S.tz=t.value||null;S.tzn=t.value?(t.selectedOptions[0]&&t.selectedOptions[0].dataset.n)||null:null;setTZ(S.tz);save();render();toast(L('Time zone updated','Zona horaria actualizada'))}});
 app.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.in;if(!k)return;const v=t.value;
