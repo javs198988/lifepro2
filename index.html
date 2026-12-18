@@ -590,7 +590,7 @@ document.querySelectorAll('#login [data-lang]').forEach(b=>b.addEventListener('c
 
 /* ---------- state ---------- */
 const DEFCATS=()=>LANG==='es'?[{id:'work',n:'Trabajo',c:'#ff5a1f'},{id:'health',n:'Salud',c:'#2dd4bf'},{id:'personal',n:'Personal',c:'#a78bfa'},{id:'family',n:'Familia',c:'#f472b6'}]:[{id:'work',n:'Work',c:'#ff5a1f'},{id:'health',n:'Health',c:'#2dd4bf'},{id:'personal',n:'Personal',c:'#a78bfa'},{id:'family',n:'Family',c:'#f472b6'}];
-const DEFHAB=()=>(LANG==='es'?['Moverme 30 minutos','Leer antes de dormir','Móvil fuera a las 10','Planear el día siguiente']:['Move for 30 minutes','Read before bed','Phone down by 10','Plan tomorrow']).map((n,i)=>({id:uid(),n,log:{},auto:i===0?{type:'intensity',val:30}:null}));
+const DEFHAB=()=>(LANG==='es'?['Moverme 30 minutos','Leer 5 páginas','Móvil fuera a las 10','Planear el día siguiente']:['Move for 30 minutes','Read 5 pages','Phone down by 10','Plan tomorrow']).map((n,i)=>({id:uid(),n,log:{},auto:i===0?{type:'intensity',val:30}:i===1?{type:'pages',val:5}:null}));
 const DEFCHIPS=()=>LANG==='es'?['llamar a mamá sáb 10am','caminar todos los días 6pm','gym 7am por 45 min #Salud']:['call Mom sat 10am','walk every day 6pm','gym 7am for 45 min #Health'];
 function blank(keep){
  return {v:1,ts:0,sample:false,lang:LANG,name:keep?.name||'',birth:keep?.birth||'',goals:keep?.goals||{water:8,sleep:8,move:30,read:20},book:keep?.book||'',word:keep?.word||'',yearGoal:keep?.yearGoal||'',
@@ -603,7 +603,7 @@ let LK=FB?null:'lifepro2.v1';
 const loadLocal=k=>{try{const x=JSON.parse(localStorage.getItem(k));return x&&x.v===1?x:null}catch(e){return null}};
 let S=(LK&&loadLocal(LK))||blank();
 function DEFSUPP(){return[{id:'s_vd',n:'Vitamina D',sl:'m',c:'#fbbf24'},{id:'s_k2',n:'K2',sl:'m',c:'#34d399'},{id:'s_o3',n:'Omega 3',sl:'m',c:'#f59e0b',g:1},{id:'s_cr',n:'Creatina',sl:'t',c:'#5eead4'},{id:'s_mg',n:'Magnesio',sl:'n',c:'#a78bfa'}]}
-function migrate(){if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(S.pw)delete S.pw.move;if(!S.pwV2){S.pwV2=1;if(S.pw){S.pw.tasks=PW.tasks;S.pw.habits=PW.habits;S.pw.supp=PW.supp;delete S.pw.top3}}if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
+function migrate(){if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(!S.habV2){S.habV2=1;(S.habits||[]).forEach(h=>{if(/leer antes de dormir|read before bed/i.test(h.n||'')){h.n=LANG==='es'?'Leer 5 páginas':'Read 5 pages';h.auto={type:'pages',val:5}}})}if(S.pw)delete S.pw.move;if(!S.pwV2){S.pwV2=1;if(S.pw){S.pw.tasks=PW.tasks;S.pw.habits=PW.habits;S.pw.supp=PW.supp;delete S.pw.top3}}if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
 migrate();
 let docRef=null,dbOk=false,saveT=null,sync=FB?'Saved in this browser · sign in to sync':'Saved in this browser';
 function save(){
@@ -712,8 +712,9 @@ const AUTO={
  steps:{en:'Steps ≥',es:'Pasos ≥',unit:'',def:8000},
  activity:{en:'Any Garmin activity',es:'Cualquier actividad en Garmin'},
  run:{en:'A run',es:'Una carrera'},strength:{en:'A strength workout',es:'Un entreno de fuerza'},walk:{en:'A walk or hike',es:'Una caminata'},ride:{en:'A ride',es:'Una salida en bici'},swim:{en:'A swim',es:'Una sesión de natación'},
- sleep:{en:'Sleep ≥',es:'Sueño ≥',unit:'h',def:7}};
-function autoMet(h,d){const a=h.auto;if(!a||!a.type)return false;const g=gDay(d);
+ sleep:{en:'Sleep ≥',es:'Sueño ≥',unit:'h',def:7},
+ pages:{en:'Pages read (Reading) ≥',es:'Páginas leídas (Lectura) ≥',unit:L('pages','págs'),def:5}};
+function autoMet(h,d){const a=h.auto;if(!a||!a.type)return false;if(a.type==='pages')return (S.read[d]||0)>=(+a.val||5);const g=gDay(d);
  if(a.type==='intensity')return gInt(d)>=(+a.val||S.goals.move);
  if(a.type==='steps')return !!(g&&g.steps!=null&&g.steps>=(+a.val||g.stepGoal||8000));
  if(a.type==='sleep'){const s=g&&g.sleepSeconds;return !!(s&&s/3600>=(+a.val||7))}
@@ -821,7 +822,7 @@ function vToday(){
 ${suppCard(T)}
 ${medalCard(T)}
 <section class="c s2">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
- <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc(L('Auto from Garmin: ','Automático con Garmin: ')+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${L('Automatic with Garmin','Automático con Garmin')}">G</span>`:''}</button><span class="dots hdd">${[...Array(7)].map((_,i)=>{const dd=ds(addD(n,i-6)),pdd=pd(dd);return `<button class="${hDoneOn(h,dd)?'on':''}" data-act="habit" data-id="${h.id}" data-d="${dd}" title="${DAYN[pdd.getDay()]} ${pdd.getDate()}" aria-label="${esc(h.n)} · ${DAYN[pdd.getDay()]} ${pdd.getDate()}"><i></i></button>`}).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
+ <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc((h.auto.type==='pages'?L('Auto: ','Automático: '):L('Auto from Garmin: ','Automático con Garmin: '))+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${h.auto.type==='pages'?L('Automatic from Reading','Automático con Lectura'):L('Automatic with Garmin','Automático con Garmin')}">${h.auto.type==='pages'?'L':'G'}</span>`:''}</button><span class="dots hdd">${[...Array(7)].map((_,i)=>{const dd=ds(addD(n,i-6)),pdd=pd(dd);return `<button class="${hDoneOn(h,dd)?'on':''}" data-act="habit" data-id="${h.id}" data-d="${dd}" title="${DAYN[pdd.getDay()]} ${pdd.getDate()}" aria-label="${esc(h.n)} · ${DAYN[pdd.getDay()]} ${pdd.getDate()}"><i></i></button>`}).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
  <input class="f" style="padding:7px 10px" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
 </section>
 <section class="c">${hd('book','Reading',L(`goal ${g.read} pages`,`meta ${g.read} páginas`))}
