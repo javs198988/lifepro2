@@ -137,6 +137,15 @@ textarea.f{resize:vertical;min-height:96px}
 .ring svg{width:100%;height:100%;display:block}
 .rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:34px/1 var(--d)}
 .rin small{display:block;font:10px var(--m);color:var(--mute);margin-top:4px}
+.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.spi{position:relative}.spb{width:100%;border-radius:14px;padding:10px 4px 8px;display:grid;justify-items:center;gap:5px;background:rgba(255,255,255,.04);border:1px solid var(--ln,rgba(255,255,255,.08));color:var(--ink);position:relative;transition:.15s}
+.spi.on .spb{background:rgba(var(--accrgb),.14);border-color:rgba(var(--accrgb),.6)}
+.spk{position:absolute;top:6px;right:6px;width:17px;height:17px;border-radius:50%;background:var(--acc);color:var(--onacc,#fff);display:grid;place-items:center}.spk svg{width:11px;height:11px}
+.spn{font-size:12px;font-weight:600;text-align:center;line-height:1.15}.spt{font:10.5px var(--m);padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--mut,#aaa)}.spi.on .spt{background:rgba(var(--accrgb),.3);color:var(--ink)}
+.spx{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;background:#2a2523;display:grid;place-items:center}
+.sptl{position:relative;height:22px;margin-top:4px}.sptl .ln,.sptl .fl{position:absolute;left:0;top:9px;height:4px;border-radius:2px}.sptl .ln{right:0;background:rgba(255,255,255,.08)}.sptl .fl{background:linear-gradient(90deg,var(--acc),var(--accl))}
+.sptl .dt{position:absolute;top:5px;width:12px;height:12px;border-radius:50%;background:#3a3431;transform:translateX(-50%);border:2px solid var(--card,#1b1716)}.sptl .dt.on{background:var(--acc)}.sptl .nw{position:absolute;top:0;width:2px;height:22px;background:#fff;border-radius:1px}
+.sph{display:flex;justify-content:space-between;font:10px var(--m);color:var(--mut,#8c8580)}
 .nxc{margin-top:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;display:grid;gap:6px;max-width:440px}
 .nxc .lb{font:500 10.5px var(--m);letter-spacing:.08em;color:rgba(255,255,255,.75)}
 .nxt{display:flex;justify-content:space-between;align-items:center;gap:8px}.nxd{font:11px var(--m);color:rgba(255,255,255,.8);display:flex;align-items:center;gap:4px}.nxd svg{width:12px;height:12px}
@@ -458,7 +467,7 @@ pulse:'M3 12h4l2-5 4 10 2-5h6',
 flame:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 2 0-2 0-4 0-6z',
 pen:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
 star:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z',
-check:'M5 12l5 5 9-10',flag:'M5 21V4M5 4h11l-2 4 2 4H5',
+check:'M5 12l5 5 9-10',pill:'M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7',flag:'M5 21V4M5 4h11l-2 4 2 4H5',
 mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
 inbox:'M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z',
 x:'M6 6l12 12M18 6L6 18',
@@ -538,7 +547,7 @@ const ES={
 };
 const T=s=>LANG==='es'&&ES[s]!=null?ES[s]:s;
 const T_=T,AREA=k=>T(k);
-const TSKIP='.nxi b,.u,.tt,.t,.evb b,.evb em,.mch .tx,.tcat,.ln,.word,.adc,.pl b,.pl small,.hb button,.st b,.ml span,.chip.dash,[data-act=chipdump],.chip.row,.ni b,.cpick button[data-cat]:not([data-cat=""]),.lgd button[data-id]:not([data-id=_none]),textarea,script,style,.brand';
+const TSKIP='.spn,.nxi b,.u,.tt,.t,.evb b,.evb em,.mch .tx,.tcat,.ln,.word,.adc,.pl b,.pl small,.hb button,.st b,.ml span,.chip.dash,[data-act=chipdump],.chip.row,.ni b,.cpick button[data-cat]:not([data-cat=""]),.lgd button[data-id]:not([data-id=_none]),textarea,script,style,.brand';
 function trNode(n){const p=n.parentElement;if(!p||p.closest(TSKIP))return;const raw=n.nodeValue,t=raw.trim();if(!t)return;const v=ES[t];if(v!=null&&v!==t)n.nodeValue=raw.replace(t,v)}
 function trEl(el){if(!el.getAttribute)return;for(const a of ['placeholder','aria-label','title']){const v=el.getAttribute(a);if(v&&ES[v]!=null&&ES[v]!==v)el.setAttribute(a,ES[v])}}
 function trTree(root){if(LANG!=='es'||!root)return;if(root.nodeType===3)return trNode(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))trNode(n);trEl(root);root.querySelectorAll&&root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(trEl)}
@@ -561,7 +570,8 @@ const FB=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&!/PASTE/.test
 let LK=FB?null:'lifepro2.v1';
 const loadLocal=k=>{try{const x=JSON.parse(localStorage.getItem(k));return x&&x.v===1?x:null}catch(e){return null}};
 let S=(LK&&loadLocal(LK))||blank();
-function migrate(){if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
+function DEFSUPP(){return[{id:'s_vd',n:'Vitamina D',sl:'m',c:'#fbbf24'},{id:'s_k2',n:'K2',sl:'m',c:'#34d399'},{id:'s_o3',n:'Omega 3',sl:'m',c:'#f59e0b',g:1},{id:'s_cr',n:'Creatina',sl:'t',c:'#5eead4'},{id:'s_mg',n:'Magnesio',sl:'n',c:'#a78bfa'}]}
+function migrate(){if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
 migrate();
 let docRef=null,dbOk=false,saveT=null,sync=FB?'Saved in this browser · sign in to sync':'Saved in this browser';
 function save(){
@@ -598,6 +608,20 @@ function pctParts(d){
  {const g=gDay(d);if(g&&g.steps!=null){const sg=g.stepGoal||8000;add('steps',L('Steps','Pasos'),g.steps/sg,`${g.steps.toLocaleString(LANG)}/${sg.toLocaleString(LANG)}`)}}
  {const s=sleepOf(d);if(s!=null)add('sleep',L('Sleep','Sueño'),s/S.goals.sleep,`${s}/${S.goals.sleep} h`)}
  return P;
+}
+const SSL={m:['08:00','Morning','Mañana'],t:['15:00','Afternoon','Tarde'],n:['22:00','Night','Noche']};let suppEdit=false;
+function capSVG(x){return x.g?`<svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="22" rx="13" ry="9" transform="rotate(-35 22 22)" style="fill:${x.c}" opacity=".9"/><ellipse cx="18" cy="18" rx="4" ry="2" transform="rotate(-35 18 18)" fill="#fff" opacity=".6"/></svg>`:`<svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(-35 22 22)"><rect x="8" y="15" width="28" height="14" rx="7" fill="#f5f2ee"/><path d="M22 15h7a7 7 0 0 1 0 14h-7z" style="fill:${x.c}"/><rect x="11" y="17" width="8" height="2.5" rx="1.2" fill="#fff" opacity=".7"/></g></svg>`}
+function suppCard(T){
+ const L_=S.suppLog[T]||[],ord={m:0,t:1,n:2},li=[...S.supp].sort((a,b)=>ord[a.sl]-ord[b.sl]),dn=li.filter(x=>L_.includes(x.id)).length;
+ const n=new Date(),nowP=Math.max(0,Math.min(100,((n.getHours()+n.getMinutes()/60)-6)/17*100)),pos=t=>{const[h,m]=t.split(':').map(Number);return (h+m/60-6)/17*100};
+ const slotDone=k=>{const l=li.filter(x=>x.sl===k);return l.length&&l.every(x=>L_.includes(x.id))};
+ return `<section class="c">${hd('pill',L('Supplements','Suplementos'),`${dn}/${li.length} ${L('today','hoy')}`)}
+ <div class="row" style="margin-top:-4px"><span class="mono">${L('Tap when you take it','Toca cuando lo tomes')}</span><span class="sp"></span><button class="link" data-act="suppedit">${suppEdit?L('Done','Listo'):L('Edit','Editar')}</button></div>
+ <div class="spg">${li.map(x=>{const on=L_.includes(x.id);return `<div class="spi ${on?'on':''}"><button class="spb" data-act="supp" data-id="${x.id}" aria-pressed="${on}">${on?`<span class="spk">${ic('check')}</span>`:''}${capSVG(x)}<span class="spn">${esc(x.n)}</span><span class="spt">${SSL[x.sl][0]}</span></button>${suppEdit?`<button class="x spx" data-act="suppdel" data-id="${x.id}" aria-label="${L('Remove','Quitar')}">${ic('x')}</button>`:''}</div>`}).join('')}</div>
+ ${suppEdit?`<div class="row" style="gap:6px"><input class="f" style="padding:7px 10px;flex:1" data-enter="suppadd" placeholder="${L('Add a supplement','Añadir suplemento')}" aria-label="${L('Add a supplement','Añadir suplemento')}"><select class="f" id="suppsl" style="padding:7px 8px;width:auto">${Object.keys(SSL).map(k=>`<option value="${k}">${L(SSL[k][1],SSL[k][2])}</option>`).join('')}</select></div>`:''}
+ <div class="sptl"><i class="ln"></i><i class="fl" style="width:${nowP}%"></i>${Object.keys(SSL).filter(k=>li.some(x=>x.sl===k)).map(k=>`<span class="dt ${slotDone(k)?'on':''}" style="left:${pos(SSL[k][0])}%" title="${L(SSL[k][1],SSL[k][2])}"></span>`).join('')}<i class="nw" style="left:${nowP}%"></i></div>
+ <div class="sph"><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+</section>`;
 }
 function nextUp(){
  const n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
@@ -767,6 +791,7 @@ ${HC.cal||''}
  <div>${S.habits.map(h=>{const on=hDoneOn(h,T),au=h.auto&&h.auto.type,byG=au&&on&&!h.log[T]&&autoMet(h,T);return `<div class="hb ${on?'on':''}"><button class="chk ${on?'on':''}" data-act="habit" data-id="${h.id}" aria-label="Toggle ${esc(h.n)}">${ic('check')}</button><button style="text-align:left;min-height:40px" data-act="habit" data-id="${h.id}" title="${au?esc(L('Auto from Garmin: ','Automático con Garmin: ')+autoLabel(h.auto)):''}">${esc(h.n)}${au?`<span class="gbadge ${byG?'on':''}" aria-label="${L('Automatic with Garmin','Automático con Garmin')}">G</span>`:''}</button><span class="dots">${[...Array(7)].map((_,i)=>`<i class="${hDoneOn(h,ds(addD(n,i-6)))?'on':''}"></i>`).join('')}</span><span class="sk">${streakOf(h)}d</span></div>`}).join('')}</div>
  <input class="f" style="padding:7px 10px" data-enter="habitadd" placeholder="Add a habit" aria-label="Add a habit">
 </section>
+${suppCard(T)}
 <section class="c">${hd('book','Reading',L(`goal ${g.read} pages`,`meta ${g.read} páginas`))}
  <b style="font-size:15px" class="u">${S.book?esc(S.book):`<span class="mono">${L('Add the book you are reading in Me','Añade el libro que lees en Perfil')}</span>`}</b>
  <div class="num">${rd}<small>/${g.read} ${L('pages','páginas')}</small></div>
@@ -1224,6 +1249,9 @@ const A={
  move(d){const T=today();(S.moveH[T]=S.moveH[T]||[]).push(+d.n);save();render()},
  undo(){const a=S.moveH[today()];if(a&&a.length){a.pop();save();render()}},
  read(d){const T=today();S.read[T]=Math.max(0,(S.read[T]||0)+ +d.n);save();render()},
+ supp(d){const T=today(),l=S.suppLog[T]=S.suppLog[T]||[],i=l.indexOf(d.id);i<0?l.push(d.id):l.splice(i,1);save();render()},
+ suppedit(){suppEdit=!suppEdit;render()},
+ suppdel(d){S.supp=S.supp.filter(x=>x.id!==d.id);save();render()},
  evt(d){const e=S.ev.find(x=>x.id===d.id);if(!e)return;evToggle(e,today());save();render()},
  t3(d){const t=S.top3[today()];if(t&&t[d.i]){t[d.i].d=!t[d.i].d;save();render()}},
  t3del(d){const t=S.top3[today()];if(t){t.splice(+d.i,1);save();render()}},
@@ -1324,6 +1352,7 @@ const ENTER={
  t3add(v){const T=today();(S.top3[T]=S.top3[T]||[]).push({t:v,d:false});if(S.top3[T].length>3)S.top3[T].length=3},
  planadd(v){const r=parse(v);if(r&&r.kind==='ev'){r.e.date=r.e.rep?today():r.e.date;S.ev.push(r.e)}else if(r){S.ev.push({id:uid(),t:r.t,time:null,date:today(),dur:60,rep:null,dn:{},sub:''})}toast('Added to today')},
  weekadd(v){toast(L('Added ','Añadido: ')+addParsed([v]))},
+ suppadd(v){const sl=(document.getElementById('suppsl')||{}).value||'m',C=['#fbbf24','#34d399','#5eead4','#a78bfa','#f9a8d4','#60a5fa','#f87171'];S.supp.push({id:uid(),n:v,sl,c:C[S.supp.length%C.length]})},
  habitadd(v){S.habits.push({id:uid(),n:v,log:{}})},
  todoadd(v){S.todos.unshift({id:uid(),t:v,d:false})},
  line(v){const T=today();S.lines=S.lines.filter(l=>l.d!==T);S.lines.unshift({d:T,t:v});toast('Saved')},
