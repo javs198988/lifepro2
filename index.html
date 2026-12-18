@@ -176,7 +176,18 @@ textarea.f{resize:vertical;min-height:96px}
 .hbr{display:grid;grid-template-columns:78px 1fr 52px;align-items:center;gap:8px;font-size:12px}.hbr>span:first-child{color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbr .b{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.hbr .b i{display:block;height:100%;border-radius:3px;background:var(--acc);transition:width .5s}
 .hbr .v{font:10.5px var(--m);color:rgba(255,255,255,.6);text-align:right;white-space:nowrap}
-@media(max-width:640px){.hpc{width:100%}}
+@media(max-width:640px){
+ .hero .hrow{display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:0;align-items:start}
+ .hero .hl,.hero .hpc{display:contents}
+ .hero .hday{grid-column:1;grid-row:1}
+ .hero .date{grid-column:1;grid-row:2;font-size:62px;margin:2px 0 6px}
+ .hero .gr{grid-column:1;grid-row:3;font-size:18px;line-height:1.2}
+ .hero .ringb{grid-column:2;grid-row:1/4;align-self:center}
+ .hero .ringb .ring{width:104px!important;height:104px!important}
+ .hero .hbd{grid-column:1/-1;grid-row:4;margin-top:14px}
+ .hero .nxc{grid-column:1/-1;grid-row:5;max-width:none}
+ .hbr{grid-template-columns:92px 1fr 64px}
+}
 .nxc{margin-top:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;display:grid;gap:6px;max-width:440px}
 .nxc .lb{font:500 10.5px var(--m);letter-spacing:.08em;color:rgba(255,255,255,.75)}
 .nxt{display:flex;justify-content:space-between;align-items:center;gap:8px}.nxd{font:11px var(--m);color:rgba(255,255,255,.8);display:flex;align-items:center;gap:4px}.nxd svg{width:12px;height:12px}
@@ -684,7 +695,7 @@ function suppCard(T0){
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
 if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const BUILD='2026-12-18 09:26';
+const BUILD='2026-12-18 09:41';
 const TZLIST=[["Argentina", [["Buenos Aires", "America/Argentina/Buenos_Aires"]]], ["Bolivia", [["La Paz", "America/La_Paz"]]], ["Brasil", [["São Paulo", "America/Sao_Paulo"], ["Manaos", "America/Manaus"]]], ["Canadá", [["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"]]], ["Chile", [["Santiago", "America/Santiago"]]], ["Colombia", [["Bogotá", "America/Bogota"]]], ["Costa Rica", [["San José", "America/Costa_Rica"]]], ["Cuba", [["La Habana", "America/Havana"]]], ["Ecuador", [["Guayaquil / Quito", "America/Guayaquil"], ["Galápagos", "Pacific/Galapagos"]]], ["El Salvador", [["San Salvador", "America/El_Salvador"]]], ["España", [["Madrid", "Europe/Madrid"], ["Canarias", "Atlantic/Canary"]]], ["Estados Unidos", [["Nueva York (Este)", "America/New_York"], ["Chicago (Centro)", "America/Chicago"], ["Denver (Montaña)", "America/Denver"], ["Los Ángeles (Pacífico)", "America/Los_Angeles"], ["Miami", "America/New_York"]]], ["Guatemala", [["Guatemala", "America/Guatemala"]]], ["Honduras", [["Tegucigalpa", "America/Tegucigalpa"]]], ["México", [["Ciudad de México", "America/Mexico_City"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"]]], ["Nicaragua", [["Managua", "America/Managua"]]], ["Panamá", [["Panamá", "America/Panama"]]], ["Paraguay", [["Asunción", "America/Asuncion"]]], ["Perú", [["Lima", "America/Lima"]]], ["Puerto Rico", [["San Juan", "America/Puerto_Rico"]]], ["República Dominicana", [["Santo Domingo", "America/Santo_Domingo"]]], ["Uruguay", [["Montevideo", "America/Montevideo"]]], ["Venezuela", [["Caracas", "America/Caracas"]]], ["Alemania", [["Berlín", "Europe/Berlin"]]], ["Francia", [["París", "Europe/Paris"]]], ["Italia", [["Roma", "Europe/Rome"]]], ["Portugal", [["Lisboa", "Europe/Lisbon"]]], ["Reino Unido", [["Londres", "Europe/London"]]], ["Suiza", [["Zúrich", "Europe/Zurich"]]], ["Emiratos Árabes", [["Dubái", "Asia/Dubai"]]], ["Japón", [["Tokio", "Asia/Tokyo"]]], ["Australia", [["Sídney", "Australia/Sydney"]]]];
 function tzOff(z){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName');return (p&&p.value||'GMT').replace('GMT','UTC')}catch(e){return''}}
 function tzName(z){for(const[c,l]of TZLIST)for(const[n,id]of l)if(id===z)return c+' · '+n;return z}
@@ -807,8 +818,8 @@ function vToday(){
  const MOOD=['Rough','Low','Okay','Good','Great'],EN=['Empty','Low','Steady','High','Full'];
  return `<div class="grid">
 <section class="c hero s2">
- <div class="hrow"><div>
-  <div class="mono" style="color:rgba(255,255,255,.75)">${DAYN[n.getDay()]}</div>
+ <div class="hrow"><div class="hl">
+  <div class="mono hday" style="color:rgba(255,255,255,.75)">${DAYN[n.getDay()]}</div>
   <div class="date">${MON[n.getMonth()].toUpperCase()} <em>${n.getDate()}</em></div>
   <div class="gr">${L({morning:'Good morning',afternoon:'Good afternoon',evening:'Good evening'}[greet],{morning:'Buenos días',afternoon:'Buenas tardes',evening:'Buenas noches'}[greet])}${S.name?', '+esc(S.name):''}.${bday?' 🎂 '+L('Happy birthday!','¡Feliz cumpleaños!'):''}</div>
   ${nxHTML()}
