@@ -191,6 +191,15 @@ textarea.f{resize:vertical;min-height:96px}
 .fadd{gap:6px}.fadd #fo-m{width:auto}.fadd #fo-t{flex:2;min-width:140px}.fadd #fo-v{flex:1;min-width:90px}
 .fol{display:grid;gap:4px;max-height:320px;overflow:auto}.foi{display:flex;align-items:center;gap:8px;padding:6px 2px;border-top:1px solid rgba(255,255,255,.05);font-size:13px}.foi .fot{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fsr{display:grid;gap:7px}
+.mct{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}
+.mcg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.mcw{font:10px var(--m);color:var(--mute);padding:2px 0}
+.mcd{position:relative;height:36px;border-radius:9px;display:grid;place-items:center;font-size:13px;color:var(--ink);background:none;border:1px solid transparent;cursor:pointer;padding:0}.mcd:hover{background:rgba(255,255,255,.05)}
+.mcd.o{color:rgba(255,255,255,.22)}.mcd.p{color:var(--mute)}.mcd.s{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}
+.mcd.t span{background:var(--acc);color:var(--onacc,#fff);border-radius:8px;padding:1px 7px;box-shadow:0 0 12px rgba(var(--accrgb),.5);font-weight:600}
+.mcdots{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;gap:2px}.mcdots b{width:4px;height:4px;border-radius:50%}
+.mcn{width:28px!important;height:28px!important;min-height:0!important;font-size:15px}
+.mcl{display:grid;gap:6px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
+.mci{display:flex;align-items:center;gap:10px;font-size:13px}.mci .mono{width:46px;flex:none}.mci b{width:8px;height:8px;border-radius:50%;flex:none}.mcn2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mci.dn .mcn2{text-decoration:line-through;color:var(--mute)}
 .spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
 .spi{position:relative}.spb{width:100%;border-radius:14px;padding:10px 4px 8px;display:grid;justify-items:center;gap:5px;background:rgba(255,255,255,.04);border:1px solid var(--ln,rgba(255,255,255,.08));color:var(--ink);position:relative;transition:.15s}
 .spi.on .spb{background:rgba(var(--accrgb),.14);border-color:rgba(var(--accrgb),.6)}
@@ -623,7 +632,7 @@ const ES={
 };
 const T=s=>LANG==='es'&&ES[s]!=null?ES[s]:s;
 const T_=T,AREA=k=>T(k);
-const TSKIP='.fnm,.fot,.spn,.nxi b,.u,.tt,.t,.evb b,.evb em,.mch .tx,.tcat,.ln,.word,.adc,.pl b,.pl small,.hb button,.st b,.ml span,.chip.dash,[data-act=chipdump],.chip.row,.ni b,.cpick button[data-cat]:not([data-cat=""]),.lgd button[data-id]:not([data-id=_none]),textarea,script,style,.brand';
+const TSKIP='.mcn2,.fnm,.fot,.spn,.nxi b,.u,.tt,.t,.evb b,.evb em,.mch .tx,.tcat,.ln,.word,.adc,.pl b,.pl small,.hb button,.st b,.ml span,.chip.dash,[data-act=chipdump],.chip.row,.ni b,.cpick button[data-cat]:not([data-cat=""]),.lgd button[data-id]:not([data-id=_none]),textarea,script,style,.brand';
 function trNode(n){const p=n.parentElement;if(!p||p.closest(TSKIP))return;const raw=n.nodeValue,t=raw.trim();if(!t)return;const v=ES[t];if(v!=null&&v!==t)n.nodeValue=raw.replace(t,v)}
 function trEl(el){if(!el.getAttribute)return;for(const a of ['placeholder','aria-label','title']){const v=el.getAttribute(a);if(v&&ES[v]!=null&&ES[v]!==v)el.setAttribute(a,ES[v])}}
 function trTree(root){if(LANG!=='es'||!root)return;if(root.nodeType===3)return trNode(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))trNode(n);trEl(root);root.querySelectorAll&&root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(trEl)}
@@ -725,10 +734,27 @@ function suppCard(T0){
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
 if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const BUILD='2026-12-18 11:02';
+const BUILD='2026-12-21 08:26';
 const TZLIST=[["Argentina", [["Buenos Aires", "America/Argentina/Buenos_Aires"]]], ["Bolivia", [["La Paz", "America/La_Paz"]]], ["Brasil", [["São Paulo", "America/Sao_Paulo"], ["Manaos", "America/Manaus"]]], ["Canadá", [["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"]]], ["Chile", [["Santiago", "America/Santiago"]]], ["Colombia", [["Bogotá", "America/Bogota"]]], ["Costa Rica", [["San José", "America/Costa_Rica"]]], ["Cuba", [["La Habana", "America/Havana"]]], ["Ecuador", [["Guayaquil / Quito", "America/Guayaquil"], ["Galápagos", "Pacific/Galapagos"]]], ["El Salvador", [["San Salvador", "America/El_Salvador"]]], ["España", [["Madrid", "Europe/Madrid"], ["Canarias", "Atlantic/Canary"]]], ["Estados Unidos", [["Nueva York (Este)", "America/New_York"], ["Chicago (Centro)", "America/Chicago"], ["Denver (Montaña)", "America/Denver"], ["Los Ángeles (Pacífico)", "America/Los_Angeles"], ["Miami", "America/New_York"]]], ["Guatemala", [["Guatemala", "America/Guatemala"]]], ["Honduras", [["Tegucigalpa", "America/Tegucigalpa"]]], ["México", [["Ciudad de México", "America/Mexico_City"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"]]], ["Nicaragua", [["Managua", "America/Managua"]]], ["Panamá", [["Panamá", "America/Panama"]]], ["Paraguay", [["Asunción", "America/Asuncion"]]], ["Perú", [["Lima", "America/Lima"]]], ["Puerto Rico", [["San Juan", "America/Puerto_Rico"]]], ["República Dominicana", [["Santo Domingo", "America/Santo_Domingo"]]], ["Uruguay", [["Montevideo", "America/Montevideo"]]], ["Venezuela", [["Caracas", "America/Caracas"]]], ["Alemania", [["Berlín", "Europe/Berlin"]]], ["Francia", [["París", "Europe/Paris"]]], ["Italia", [["Roma", "Europe/Rome"]]], ["Portugal", [["Lisboa", "Europe/Lisbon"]]], ["Reino Unido", [["Londres", "Europe/London"]]], ["Suiza", [["Zúrich", "Europe/Zurich"]]], ["Emiratos Árabes", [["Dubái", "Asia/Dubai"]]], ["Japón", [["Tokio", "Asia/Tokyo"]]], ["Australia", [["Sídney", "Australia/Sydney"]]]];
 function tzOff(z){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName');return (p&&p.value||'GMT').replace('GMT','UTC')}catch(e){return''}}
 function tzName(z){for(const[c,l]of TZLIST)for(const[n,id]of l)if(id===z)return c+' · '+n;return z}
+let mcMonth=null,mcSel=null;
+function miniCal(T){
+ if(!mcMonth)mcMonth=T.slice(0,7);if(!mcSel)mcSel=T;
+ const[yy,mm]=mcMonth.split('-').map(Number),first=new Date(yy,mm-1,1),lead=(first.getDay()+6)%7,days=new Date(yy,mm,0).getDate(),cells=[];
+ for(let i=lead;i>0;i--)cells.push({d:ds(new Date(yy,mm-1,1-i)),o:1});
+ for(let i=1;i<=days;i++)cells.push({d:ds(new Date(yy,mm-1,i))});
+ let k=1;while(cells.length%7)cells.push({d:ds(new Date(yy,mm,k++)),o:1});
+ const evs=d=>dayEvents(d).filter(vis),col=e=>{const c=catOf(e.cat);return c&&/^#[0-9a-f]{6}$/i.test(c.c)?c.c:'#8c8580'};
+ const sel=evs(mcSel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),sd=pd(mcSel);
+ const dl=LOC[LANG]||LOC.en,wk=LANG==='es'?['L','M','X','J','V','S','D']:['M','T','W','T','F','S','S'];
+ return `<section class="c mcal"><div class="row" style="gap:8px"><button class="mct" data-act="mcopen" aria-label="${L('Open month in Calendar','Abrir el mes en el Calendario')}">${hd('cal',(MONN[mm-1]+' '+yy).toUpperCase())}</button><span class="sp"></span>
+  <button class="rb mcn" data-act="mcmon" data-n="-1" aria-label="${L('Previous month','Mes anterior')}">‹</button><button class="rb mcn" data-act="mcmon" data-n="1" aria-label="${L('Next month','Mes siguiente')}">›</button></div>
+ <div class="mcg">${wk.map(w=>`<div class="mcw">${w}</div>`).join('')}${cells.map(c=>{const e=c.o?[]:evs(c.d),cs=[...new Set(e.map(col))].slice(0,4),dd=pd(c.d).getDate();return `<button class="mcd ${c.o?'o':''} ${c.d<T&&!c.o?'p':''} ${c.d===T?'t':''} ${c.d===mcSel&&c.d!==T?'s':''}" data-act="mcday" data-d="${c.d}" aria-label="${dd} ${MONN[pd(c.d).getMonth()]}${e.length?' · '+e.length:''}"><span>${dd}</span>${cs.length?`<i class="mcdots">${cs.map(x=>`<b style="background:${x}"></b>`).join('')}</i>`:''}</button>`}).join('')}</div>
+ <div class="mcl"><div class="mono">${mcSel===T?L('TODAY','HOY')+' · ':''}${dl.dayn[sd.getDay()].slice(0,3)} ${sd.getDate()} ${MON[sd.getMonth()]}</div>
+  ${sel.length?sel.slice(0,6).map(e=>`<div class="mci ${e.done?'dn':''}"><span class="mono">${e.time?fmtT(e.time):'—'}</span><b style="background:${col(e)}"></b><span class="mcn2">${esc(e.t)}</span></div>`).join('')+(sel.length>6?`<div class="mono">+${sel.length-6} ${L('more','más')}</div>`:''):`<div class="mono">${L('Nothing scheduled','Nada programado')} · <button class="link" data-act="mcadd">+ ${L('Add','Añadir')}</button></div>`}
+ </div></section>`;
+}
 function nextUp(){
  const n=NOW(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
  for(let i=0;i<8;i++){const d=ds(addD(n,i)),e=dayEvents(d).find(x=>!x.done&&x.time&&(i||x.time>now));if(e){const[h,m]=e.time.split(':').map(Number),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i,h,m);return{e,d,i,mins:Math.max(0,Math.round((t-n)/6e4))}}}
@@ -862,11 +888,7 @@ function vToday(){
  <div class="plist">${planHTML}</div>
  <input class="f" style="margin-top:auto" data-enter="planadd" placeholder="Add to today: lunch with Sam 1pm" aria-label="Add to today">
 </section>
-<section class="c">${hd('spark','Clear your head','one thought per line')}
- <textarea class="f" id="dump" data-in="dump" rows="4" placeholder="dentist tue 4pm&#10;gym every mon wed fri 7am&#10;buy flowers" aria-label="Brain dump">${esc(S.dump)}</textarea>
- <div class="row wrap"><button class="rb" id="mic" data-act="mic" aria-label="Dictate" hidden>${ic('mic')}</button>${S.chips.slice(0,2).map(c=>`<button class="chip" data-act="chipdump" data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div>
- <button class="cta" data-act="sort">Sort it ${ic('arrow')}</button>
-</section>
+${miniCal(T)}
 ${suppCard(T)}
 ${medalCard(T)}
 <section class="c s2">${hd('rep','Habits',L(`${hDone}/${S.habits.length} today`,`${hDone}/${S.habits.length} hoy`))}
@@ -1564,6 +1586,10 @@ const A={
  calnav(d){const n=+d.n;if(!n){calDate=today()}else{const x=pd(calDate);if(calMode==='day')calDate=ds(addD(x,n));else if(calMode==='week')calDate=ds(addD(x,7*n));else calDate=ds(new Date(x.getFullYear(),x.getMonth()+n,1))}render()},
  mday(d){calDate=d.d;calMode='day';render()},
  evopen(d){const e=S.ev.find(x=>x.id===d.id);if(e)evDialog(e,d.d)},
+ mcmon(d){const[y,m]=mcMonth.split('-').map(Number),n=new Date(y,m-1+(+d.n),1);mcMonth=ds(n).slice(0,7);render()},
+ mcday(d){mcSel=d.d;if(d.d.slice(0,7)!==mcMonth)mcMonth=d.d.slice(0,7);render()},
+ mcadd(){evDialog(null,mcSel||today(),'')},
+ mcopen(){calMode='month';calDate=mcMonth+'-01';location.hash='week'},
  slot(d,el,ev){const y=ev.clientY-el.getBoundingClientRect().top,mins=360+Math.round(y/44*60/30)*30;evDialog(null,d.d,pad(Math.min(23,Math.floor(mins/60)))+':'+pad(mins%60))},
  copyprompt(){const W=S.wheel;const txt=`Help me plan ${NY()}. Here is where I am right now.\n\nLife wheel (0–10): ${wkeys(W).map(k=>k+' '+W[k]).join(', ')}.\nMy word of the year: ${S.word}.\nMy big goal: ${S.yearGoal||'(not set yet)'}.\nSteps I already have: ${S.yearList.map(y=>y.t+(y.d?' (done)':'')).join('; ')||'none yet'}.\nHabits I track: ${S.habits.map(h=>h.n).join(', ')||'none yet'}.\n\nAsk me one question at a time about anything you still need, then give me a plan by quarter with 3 priorities each, the habits that support them, and a weekly review routine.`;
   navigator.clipboard.writeText(txt).then(()=>toast('Prompt copied. Paste it into Claude.')).catch(()=>modal(`<div class="lb">Copy this prompt</div><textarea class="f" style="min-height:220px" readonly>${esc(txt)}</textarea><button class="pill" data-x>Close</button>`,(o,c)=>{o.querySelector('[data-x]').onclick=c;o.querySelector('textarea').select()}))},
