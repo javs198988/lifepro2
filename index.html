@@ -198,8 +198,8 @@ textarea.f{resize:vertical;min-height:96px}
 .mcd.t span{background:var(--acc);color:var(--onacc,#fff);border-radius:8px;padding:1px 7px;box-shadow:0 0 12px rgba(var(--accrgb),.5);font-weight:600}
 .mcdots{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;gap:2px}.mcdots b{width:4px;height:4px;border-radius:50%}
 .mcn{width:28px!important;height:28px!important;min-height:0!important;font-size:15px}
-.mcl{display:grid;gap:6px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
-.mci{display:flex;align-items:center;gap:10px;font-size:13px}.mci .mono{width:46px;flex:none}.mci b{width:8px;height:8px;border-radius:50%;flex:none}.mcn2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mci.dn .mcn2{text-decoration:line-through;color:var(--mute)}
+.mcm{display:grid;gap:2px;margin:8px 0 12px;min-width:min(380px,80vw)}.mcm .mci{background:none;border:0;border-top:1px solid rgba(255,255,255,.06);padding:9px 2px;color:var(--ink);text-align:left;cursor:pointer;width:100%}.mcm .mci:hover{background:rgba(255,255,255,.04)}
+.mci{display:flex;align-items:center;gap:10px;font-size:13px}.mci .mono{min-width:46px;flex:none}.mci b{width:8px;height:8px;border-radius:50%;flex:none}.mcn2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mci.dn .mcn2{text-decoration:line-through;color:var(--mute)}
 .spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
 .spi{position:relative}.spb{width:100%;border-radius:14px;padding:10px 4px 8px;display:grid;justify-items:center;gap:5px;background:rgba(255,255,255,.04);border:1px solid var(--ln,rgba(255,255,255,.08));color:var(--ink);position:relative;transition:.15s}
 .spi.on .spb{background:rgba(var(--accrgb),.14);border-color:rgba(var(--accrgb),.6)}
@@ -734,7 +734,7 @@ function suppCard(T0){
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
 if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const BUILD='2026-12-21 08:26';
+const BUILD='2026-12-21 08:29';
 const TZLIST=[["Argentina", [["Buenos Aires", "America/Argentina/Buenos_Aires"]]], ["Bolivia", [["La Paz", "America/La_Paz"]]], ["Brasil", [["São Paulo", "America/Sao_Paulo"], ["Manaos", "America/Manaus"]]], ["Canadá", [["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"]]], ["Chile", [["Santiago", "America/Santiago"]]], ["Colombia", [["Bogotá", "America/Bogota"]]], ["Costa Rica", [["San José", "America/Costa_Rica"]]], ["Cuba", [["La Habana", "America/Havana"]]], ["Ecuador", [["Guayaquil / Quito", "America/Guayaquil"], ["Galápagos", "Pacific/Galapagos"]]], ["El Salvador", [["San Salvador", "America/El_Salvador"]]], ["España", [["Madrid", "Europe/Madrid"], ["Canarias", "Atlantic/Canary"]]], ["Estados Unidos", [["Nueva York (Este)", "America/New_York"], ["Chicago (Centro)", "America/Chicago"], ["Denver (Montaña)", "America/Denver"], ["Los Ángeles (Pacífico)", "America/Los_Angeles"], ["Miami", "America/New_York"]]], ["Guatemala", [["Guatemala", "America/Guatemala"]]], ["Honduras", [["Tegucigalpa", "America/Tegucigalpa"]]], ["México", [["Ciudad de México", "America/Mexico_City"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"]]], ["Nicaragua", [["Managua", "America/Managua"]]], ["Panamá", [["Panamá", "America/Panama"]]], ["Paraguay", [["Asunción", "America/Asuncion"]]], ["Perú", [["Lima", "America/Lima"]]], ["Puerto Rico", [["San Juan", "America/Puerto_Rico"]]], ["República Dominicana", [["Santo Domingo", "America/Santo_Domingo"]]], ["Uruguay", [["Montevideo", "America/Montevideo"]]], ["Venezuela", [["Caracas", "America/Caracas"]]], ["Alemania", [["Berlín", "Europe/Berlin"]]], ["Francia", [["París", "Europe/Paris"]]], ["Italia", [["Roma", "Europe/Rome"]]], ["Portugal", [["Lisboa", "Europe/Lisbon"]]], ["Reino Unido", [["Londres", "Europe/London"]]], ["Suiza", [["Zúrich", "Europe/Zurich"]]], ["Emiratos Árabes", [["Dubái", "Asia/Dubai"]]], ["Japón", [["Tokio", "Asia/Tokyo"]]], ["Australia", [["Sídney", "Australia/Sydney"]]]];
 function tzOff(z){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName');return (p&&p.value||'GMT').replace('GMT','UTC')}catch(e){return''}}
 function tzName(z){for(const[c,l]of TZLIST)for(const[n,id]of l)if(id===z)return c+' · '+n;return z}
@@ -746,14 +746,11 @@ function miniCal(T){
  for(let i=1;i<=days;i++)cells.push({d:ds(new Date(yy,mm-1,i))});
  let k=1;while(cells.length%7)cells.push({d:ds(new Date(yy,mm,k++)),o:1});
  const evs=d=>dayEvents(d).filter(vis),col=e=>{const c=catOf(e.cat);return c&&/^#[0-9a-f]{6}$/i.test(c.c)?c.c:'#8c8580'};
- const sel=evs(mcSel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),sd=pd(mcSel);
  const dl=LOC[LANG]||LOC.en,wk=LANG==='es'?['L','M','X','J','V','S','D']:['M','T','W','T','F','S','S'];
  return `<section class="c mcal"><div class="row" style="gap:8px"><button class="mct" data-act="mcopen" aria-label="${L('Open month in Calendar','Abrir el mes en el Calendario')}">${hd('cal',(MONN[mm-1]+' '+yy).toUpperCase())}</button><span class="sp"></span>
   <button class="rb mcn" data-act="mcmon" data-n="-1" aria-label="${L('Previous month','Mes anterior')}">‹</button><button class="rb mcn" data-act="mcmon" data-n="1" aria-label="${L('Next month','Mes siguiente')}">›</button></div>
  <div class="mcg">${wk.map(w=>`<div class="mcw">${w}</div>`).join('')}${cells.map(c=>{const e=c.o?[]:evs(c.d),cs=[...new Set(e.map(col))].slice(0,4),dd=pd(c.d).getDate();return `<button class="mcd ${c.o?'o':''} ${c.d<T&&!c.o?'p':''} ${c.d===T?'t':''} ${c.d===mcSel&&c.d!==T?'s':''}" data-act="mcday" data-d="${c.d}" aria-label="${dd} ${MONN[pd(c.d).getMonth()]}${e.length?' · '+e.length:''}"><span>${dd}</span>${cs.length?`<i class="mcdots">${cs.map(x=>`<b style="background:${x}"></b>`).join('')}</i>`:''}</button>`}).join('')}</div>
- <div class="mcl"><div class="mono">${mcSel===T?L('TODAY','HOY')+' · ':''}${dl.dayn[sd.getDay()].slice(0,3)} ${sd.getDate()} ${MON[sd.getMonth()]}</div>
-  ${sel.length?sel.slice(0,6).map(e=>`<div class="mci ${e.done?'dn':''}"><span class="mono">${e.time?fmtT(e.time):'—'}</span><b style="background:${col(e)}"></b><span class="mcn2">${esc(e.t)}</span></div>`).join('')+(sel.length>6?`<div class="mono">+${sel.length-6} ${L('more','más')}</div>`:''):`<div class="mono">${L('Nothing scheduled','Nada programado')} · <button class="link" data-act="mcadd">+ ${L('Add','Añadir')}</button></div>`}
- </div></section>`;
+</section>`;
 }
 function nextUp(){
  const n=NOW(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
@@ -1587,7 +1584,14 @@ const A={
  mday(d){calDate=d.d;calMode='day';render()},
  evopen(d){const e=S.ev.find(x=>x.id===d.id);if(e)evDialog(e,d.d)},
  mcmon(d){const[y,m]=mcMonth.split('-').map(Number),n=new Date(y,m-1+(+d.n),1);mcMonth=ds(n).slice(0,7);render()},
- mcday(d){mcSel=d.d;if(d.d.slice(0,7)!==mcMonth)mcMonth=d.d.slice(0,7);render()},
+ mcday(d){mcSel=d.d;if(d.d.slice(0,7)!==mcMonth){mcMonth=d.d.slice(0,7);render()}else{document.querySelectorAll('.mcd.s').forEach(x=>x.classList.remove('s'));const b=document.querySelector(`.mcd[data-d="${d.d}"]`);if(b&&!b.classList.contains('t'))b.classList.add('s')}
+  const T0=today(),sd=pd(d.d),dl=LOC[LANG]||LOC.en,col=e=>{const c=catOf(e.cat);return c&&/^#[0-9a-f]{6}$/i.test(c.c)?c.c:'#8c8580'},ev=dayEvents(d.d).filter(vis).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  modal(`<div class="row" style="gap:8px"><div class="lb">${d.d===T0?L('Today','Hoy')+' · ':''}${dl.dayn[sd.getDay()]} ${sd.getDate()} ${MONN[sd.getMonth()]}</div><span class="sp"></span><button class="x" data-x aria-label="${L('Close','Cerrar')}">${ic('x')}</button></div>
+   <div class="mcm">${ev.length?ev.map((e,i)=>`<button class="mci ${e.done?'dn':''}" data-i="${i}"><span class="mono">${e.time?fmtT(e.time):L('No time','Sin hora')}</span><b style="background:${col(e)}"></b><span class="mcn2">${esc(e.t)}</span>${catOf(e.cat)?`<span class="mono" style="margin-left:auto">${esc(catOf(e.cat).n)}</span>`:''}</button>`).join(''):`<p class="mono" style="margin:6px 0">${L('Nothing scheduled.','Nada programado.')}</p>`}</div>
+   <div class="row" style="gap:8px"><button class="pill" data-cal>${L('Open in Calendar','Ver en el calendario')}</button><span class="sp"></span><button class="cta" data-add>+ ${L('Add','Añadir')}</button></div>`,(o,c)=>{
+   o.querySelector('[data-x]').onclick=c;o.querySelector('[data-add]').onclick=()=>{c();evDialog(null,d.d,'')};
+   o.querySelector('[data-cal]').onclick=()=>{c();calMode='day';calDate=d.d;location.hash='week';render()};
+   o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const e=ev[+b.dataset.i],base=S.ev.find(x=>x.id===e.id)||e;c();evDialog(base,d.d)})})},
  mcadd(){evDialog(null,mcSel||today(),'')},
  mcopen(){calMode='month';calDate=mcMonth+'-01';location.hash='week'},
  slot(d,el,ev){const y=ev.clientY-el.getBoundingClientRect().top,mins=360+Math.round(y/44*60/30)*30;evDialog(null,d.d,pad(Math.min(23,Math.floor(mins/60)))+':'+pad(mins%60))},
