@@ -1,0 +1,275 @@
+import * as D from './datos.js';
+import { leerDias, leerActividad } from './garmin.js';
+import { sueno, recuperacion, esfuerzo, carga, aNota, rango, baseline, addDays } from './notas.js';
+import { physiologicalAge, inputsFromHistory, vo2Median } from './edad-fisiologica.js';
+
+const $ = (s, r = document) => r.querySelector(s), app = $('#app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const ok = (x) => typeof x === 'number' && Number.isFinite(x);
+const f0 = (v) => (ok(v) ? Math.round(v).toLocaleString('es-ES', { useGrouping: 'always' }) : '–');
+const f1 = (v) => (ok(v) ? v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '–');
+const hm = (m) => (m < 60 ? `${Math.round(m)} min` : `${Math.floor(Math.round(m) / 60)} h ${String(Math.round(m) % 60).padStart(2, '0')}`);
+const ritmo = (x) => { const s = Math.round(x * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const fecha = (d, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', o);
+const nume = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return ok(n) ? n : null; };
+const aviso = (t) => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3500); };
+
+/* ---------- piezas ---------- */
+const P = { rec: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
+const ic = (n, s = 15) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const hd = (i, t, r = '') => `<div class="hd"><span class="ico">${ic(i)}</span><h2>${t}</h2><span>${esc(r)}</span></div>`;
+const card = (...x) => `<section class="card">${x.join('')}</section>`;
+const tile = (n, v, u = '', s = '') => `<div class="tile"><span>${n}</span><span class="n">${v} <small>${u}</small></span>${s ? `<small>${s}</small>` : ''}</div>`;
+const RAMP = {
+  rec: [[[0, '#7d979c'], [33, '#3fa3ae'], [66, '#1fc7b4'], [100, '#6ff5cf']], [[0, '#2b3d42'], [33, '#15505a'], [66, '#0b6a62'], [100, '#0a8068']]],
+  sue: [[[0, '#918da8'], [33, '#807bdc'], [66, '#9c7dff'], [100, '#d2b2ff']], [[0, '#383549'], [33, '#35307a'], [66, '#4a30a6'], [100, '#6a3cc8']]],
+  esf: [[[0, '#ffd592'], [40, '#ffa640'], [62, '#ff6e24'], [85, '#ff3d33']], [[0, '#5c4318'], [40, '#8a4c0e'], [62, '#b8400e'], [85, '#a81c1c']]],
+};
+const mix = (s, v) => {
+  v = Math.max(s[0][0], Math.min(s.at(-1)[0], v));
+  const i = Math.max(1, s.findIndex((x) => v <= x[0])), [a, b] = [s[i - 1], s[i]], t = (v - a[0]) / (b[0] - a[0]);
+  return '#' + [1, 3, 5].map((k) => Math.round(parseInt(a[1].slice(k, k + 2), 16) * (1 - t) + parseInt(b[1].slice(k, k + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+};
+function hero(tipo, nota, arriba, titulo, sub, extra = '', banda = null) {
+  const [ra, rb] = RAMP[tipo], pt = (x, r = 124) => [162 - r * Math.cos((Math.PI * x) / 100), 150 - r * Math.sin((Math.PI * x) / 100)].map((v) => v.toFixed(1)).join(' ');
+  const arco = (a, b) => `M${pt(a)}A124 124 0 0 1 ${pt(b)}`, f = mix(rb, nota), c = mix(ra, nota), [x, y] = pt(nota).split(' ');
+  return `<section class="hero" style="background:linear-gradient(135deg,${f} 0%,color-mix(in srgb,${f} 45%,#110f12) 46%,#121013 88%);border-color:${c}66"><span class="k">${esc(arriba)}</span>
+<svg class="gauge" viewBox="0 0 324 180" role="img" aria-label="${nota} de 100"><defs><linearGradient id="gr" gradientUnits="userSpaceOnUse" x1="38" y1="0" x2="286" y2="0"><stop stop-color="${mix(ra, nota * 0.3)}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
+<g fill="none" stroke-width="22"><path d="${arco(0, 100)}" stroke="#0b090c" stroke-opacity=".6" stroke-linecap="round"/>${banda ? `<path d="${arco(...banda)}" stroke="#fff" stroke-opacity=".26"/>` : ''}<path d="${arco(0, Math.max(nota, 0.5))}" stroke="url(#gr)" stroke-linecap="round"/></g><circle cx="${x}" cy="${y}" r="7" fill="#fff"/>
+<text x="162" y="142" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="88" fill="#f5f2ee">${nota}</text><g font-size="13" fill="#e4e1e8" text-anchor="middle">${banda ? `<text x="162" y="168">Rango de hoy: ${banda[0]} a ${banda[1]}</text>` : ''}<text x="38" y="178">0</text><text x="286" y="178">100</text></g></svg>
+<div class="cen"><h1>${esc(titulo)}</h1><p style="font-size:13px;color:#dddbe2;margin-top:4px">${esc(sub)}</p></div>${extra}</section>`;
+}
+const barras = (tipo, parts) => `<div style="display:grid;gap:7px">${parts.map((p) => `<div class="fila"><span>${p.name}</span><span class="pista"><i style="width:${Math.max(2, p.score)}%;background:${mix(RAMP[tipo][0], p.score)}"></i></span><b>${p.text}</b></div>`).join('')}</div>`;
+function semana(titulo, tipo, fin, valor, tope = 100, txt = f0, k = 1) {
+  const v = Array.from({ length: 7 }, (_, i) => { const d = addDays(fin, i - 6); return [d, valor(d)]; }), con = v.filter((x) => ok(x[1]));
+  if (!con.length) return '';
+  return card(hd('trend', titulo, 'media ' + txt(con.reduce((a, x) => a + x[1], 0) / con.length)), `<div class="sem">${v.map(([d, x]) => `<div><i style="height:${ok(x) ? Math.min(100, (x / tope) * 100) * 0.7 : 0}px;background:${ok(x) ? mix(RAMP[tipo][0], x * k) : '#3a3431'}"></i>${txt(x)}<br>${fecha(d, { weekday: 'narrow' })}</div>`).join('')}</div>`);
+}
+
+/* ---------- estado ---------- */
+let U = null, C = null, dias = {}, acts = [], vista = 'rec', detalle = null, filtro = 'Todas', cuantas = 5, ocupado = false, fallo = '';
+const clave = () => C?.garmin?.clave || '';
+const actividades = (o) => Object.values(o).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+const maxHR = () => nume(C.perfil.fcMax) || C.garmin?.maxHR || 190;
+const NOMBRE = { run: 'Running', strength: 'Gym', walk: 'Caminata', ride: 'Bicicleta', swim: 'Natación', other: 'Otra actividad' };
+const reciente = (k) => { for (let i = 0; i < 90; i++) { const d = addDays(hoy(), -i); if (ok(dias[d]?.[k])) return { v: dias[d][k], d }; } return null; };
+const edadDe = (nac) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(nac || '')) return null; const h = hoy(); return +h.slice(0, 4) - +nac.slice(0, 4) - (h.slice(5) < nac.slice(5) ? 1 : 0); };
+
+function edad() {
+  const p = C.perfil, age = edadDe(p.nac);
+  if (!ok(age) || age < 25 || age > 80 || !p.sexo) return null;
+  const ent = inputsFromHistory({
+    profile: { age, sex: p.sexo, heightCm: nume(p.estatura) ?? undefined }, today: hoy(),
+    days: Object.entries(dias).map(([date, d]) => ({ ...d, date, sleep: d.sleepStartMs ? { start: d.sleepStartMs, end: d.sleepEndMs } : null })),
+    activities: acts.map((a) => ({ date: a.date, type: /strength|weight/i.test(a.type) ? 'strength' : a.kind, minutes: a.minutes ?? a.durationMin ?? 0, zones: a.zones && { z2: a.zones[1], z3: a.zones[2], z4: a.zones[3], z5: a.zones[4] } })),
+  });
+  if (!ok(ent.vo2max)) ent.vo2max = reciente('vo2max')?.v; // cambia despacio: vale el último de 90 días
+  if (ok(nume(p.peso))) ent.weightKg = nume(p.peso);
+  if (ok(nume(p.grasa))) ent.bodyFatPct = nume(p.grasa);
+  return { ent, real: age, ...physiologicalAge(ent) };
+}
+
+/* ---------- sincronizar ---------- */
+async function sincronizar(silencio) {
+  if (ocupado || !clave()) return;
+  const uid = U.uid, T = hoy(); ocupado = true; fallo = ''; if (!silencio) aviso('Sincronizando con Garmin…');
+  try {
+    const u = C.garmin?.ultima, inicio = addDays(T, -91);
+    let desde = u ? addDays(new Date(u).toISOString().slice(0, 10), -3) : inicio;
+    if (desde < inicio) desde = inicio;
+    const nd = {}, na = {}; let info = {}, errores = [];
+    for (let a = desde; a <= T; a = addDays(a, 28)) {
+      const b = addDays(a, 27) < T ? addDays(a, 27) : T, r = await leerDias(clave(), a, b);
+      Object.assign(nd, r.days); for (const x of r.activities) na[x.id] = x; info = r.garmin; errores = r.errors;
+    }
+    if (U?.uid !== uid) return; // cambió la sesión
+    for (const [d, v] of Object.entries(nd)) dias[d] = { ...dias[d], ...v };
+    acts = actividades({ ...Object.fromEntries(acts.map((a) => [a.id, a])), ...na });
+    const g = { ...C.garmin, ...Object.fromEntries(Object.entries(info).filter(([, v]) => ok(v))), ultima: Date.now() };
+    C.garmin = g;
+    const mes = {}, M = (d) => (mes[d.slice(0, 7)] ??= { dias: {}, actividades: {}, notas: {} });
+    for (const d of Object.keys(nd)) {
+      M(d).dias[d] = nd[d];
+      M(d).notas[d] = { recuperacion: recuperacion(dias, d)?.score ?? null, sueno: sueno(dias, d)?.score ?? null, esfuerzo: esfuerzo(dias, acts, d, maxHR())?.score ?? null };
+    }
+    for (const a of Object.values(na)) M(a.date).actividades[a.id] = a;
+    const e = edad(); if (ok(e?.age)) (M(T).notas[T] ??= {}).edadFisica = Math.round(e.age * 10) / 10;
+    await D.guardarMeses(uid, mes);
+    await D.guardarCuenta(uid, { garmin: g });
+    if (errores.length) fallo = 'No llegó todo: ' + errores.join(', ');
+    if (!silencio) aviso('Datos actualizados');
+  } catch (e) { fallo = D.textoError(e); if (!silencio) aviso(fallo); } finally { ocupado = false; if (U?.uid === uid && vista !== 'set') pintar(); }
+}
+
+/* ---------- vistas ---------- */
+const TABS = [['rec', 'Recuperación', 'rec'], ['sue', 'Sueño', 'moon'], ['esf', 'Esfuerzo', 'bolt'], ['eda', 'Edad física', 'age'], ['lab', 'Laboratorios', 'lab']];
+const LOGO = '<img class="logo" src="icono.svg" alt="">';
+const vacio = (t, s, b = '') => card(`<div class="cen" style="display:grid;gap:10px;justify-items:center;padding:28px 8px"><h1>${t}</h1><p class="sub">${esc(s)}</p>${b}</div>`);
+const sinDatos = (que) => (!clave() ? vacio('Conecta tu Garmin', `Hace falta para calcular ${que}.`, '<button class="bt p" data-v="set">Ir a configuración</button>')
+  : ocupado ? vacio('Leyendo tu Garmin', 'La primera vez se traen 90 días y tarda un poco más.') : vacio('Aún no hay datos', fallo || `Sincroniza el reloj con Garmin Connect para calcular ${que}.`, '<button class="bt b" data-sync>Sincronizar</button>'));
+const ultimo = (f) => { for (let i = 0; i < 7; i++) { const d = addDays(hoy(), -i), r = f(d); if (r) return { d, r }; } return null; };
+const dia = (d) => (d === hoy() ? 'Hoy' : d === addDays(hoy(), -1) ? 'Ayer' : fecha(d));
+
+function tarjetaVo2(r) {
+  const u = reciente('vo2max'); if (!u) return '';
+  const h = Object.keys(dias).filter((d) => ok(dias[d].vo2max)).sort().map((d) => [Date.parse(d), dias[d].vo2max]), v = h.map((x) => x[1]), lo = Math.min(...v) - 1, hi = Math.max(...v) + 1, a = h[0][0], z = h.at(-1)[0];
+  const xy = ([t, y]) => [((t - a) / (z - a || 1)) * 312 + 7, 62 - ((y - lo) / (hi - lo)) * 54].map((n) => n.toFixed(1)), [cx, cy] = xy(h.at(-1));
+  const dif = u.v - h[0][1], med = r && vo2Median(r.real, C.perfil.sexo), y = r?.factors.vo2max;
+  return card(hd('run', 'VO2 máx', dia(u.d).toLowerCase()), `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px"><span class="n" style="font-size:56px;line-height:1">${f1(u.v)}</span><div style="text-align:right"><strong>${ok(y) ? (Math.abs(y) < 0.05 ? 'No cambia tu edad física' : `${y < 0 ? 'Te quita' : 'Te añade'} ${f1(Math.abs(y))} años`) : 'ml/kg/min'}</strong><br><span class="sub">${med ? `Mediana a tu edad: ${f1(med)}` : ''}</span></div></div>`,
+    h.length > 1 ? `<svg viewBox="0 0 326 70" width="100%" role="img" aria-label="VO2 máx en los últimos 90 días"><path d="${h.map((p, i) => (i ? 'L' : 'M') + xy(p).join(' ')).join('')}" fill="none" stroke="#ff7a2e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#fff"/></svg><p class="sub">${Math.abs(dif) < 0.05 ? 'Sin cambios' : `${dif > 0 ? 'Subió' : 'Bajó'} ${f1(Math.abs(dif))}`} desde el ${fecha(new Date(a).toISOString().slice(0, 10), { day: 'numeric', month: 'long' })}.</p>` : '');
+}
+
+const V = {
+  rec() {
+    const x = ultimo((d) => recuperacion(dias, d)); if (!x) return sinDatos('tu recuperación');
+    const { d, r } = x, g = dias[d], cmp = (k, u) => { const b = baseline(dias, k, d); return b ? `Media ${f1(b.mean)} ${u}` : ''; }, [a, b] = rango(r.score);
+    return hero('rec', r.score, dia(d), r.score < 34 ? 'Hoy toca recuperar' : r.score < 67 ? 'Ve con calma' : 'Tu cuerpo está listo', `Esfuerzo recomendado: ${a} a ${b}`, barras('rec', r.parts))
+      + card(hd('heart', 'Señales', 'frente a 30 días'), `<div class="tiles">${tile('HRV nocturna', f0(g.hrvLastNight), 'ms', cmp('hrvLastNight', 'ms'))}${tile('Pulso en reposo', f0(g.restingHR), 'ppm', cmp('restingHR', 'ppm'))}${tile('Respiración', f1(g.avgRespiration), 'rpm', cmp('avgRespiration', 'rpm'))}${tile('Body Battery', f0(g.bodyBatteryMax), '', 'Máxima del día')}</div>`)
+      + semana('7 días', 'rec', d, (q) => recuperacion(dias, q)?.score);
+  },
+  sue() {
+    const x = ultimo((d) => sueno(dias, d)); if (!x) return sinDatos('tu sueño');
+    const { d, r } = x, g = dias[d], falta = Math.round(r.need - r.min), tot = ['deep', 'light', 'rem', 'awake'].reduce((s, k) => s + (g[k + 'SleepSeconds'] || 0), 0);
+    const fase = (n, k, c) => (ok(g[k + 'SleepSeconds']) && tot ? `<div class="fila"><span>${n}</span><span class="pista"><i style="width:${(100 * g[k + 'SleepSeconds']) / tot}%;background:${c}"></i></span><b>${hm(g[k + 'SleepSeconds'] / 60)}</b></div>` : '');
+    return hero('sue', r.score, g.sleepStart ? `${dia(d)}, ${g.sleepStart} a ${g.sleepEnd}` : dia(d), falta > 0 ? `Te faltaron ${hm(falta)}` : 'Cubriste lo que necesitabas', `Dormiste ${hm(r.min)} de las ${hm(r.need)} que pedías.`, barras('sue', r.parts))
+      + card(hd('moon', 'Tu noche', 'por fases'), `<div style="display:grid;gap:8px">${fase('Profundo', 'deep', '#7a55f0')}${fase('Ligero', 'light', '#8d95c8')}${fase('REM', 'rem', '#d2b2ff')}${fase('Despierto', 'awake', '#f5f2ee')}</div>`)
+      + semana('7 noches', 'sue', d, (q) => (dias[q]?.sleepSeconds ? dias[q].sleepSeconds / 3600 : null), 10, f1, 12.5)
+      + card(hd('heart', 'Mientras dormías'), `<div class="tiles">${tile('Estrés nocturno', f0(g.avgSleepStress), '/100')}${tile('Veces despierto', f0(g.awakeCount))}${tile('Oxígeno', f0(g.avgSpO2), '%')}${tile('Nota de Garmin', f0(g.sleepScore), '/100')}</div>`);
+  },
+  esf() {
+    if (detalle) return verDetalle();
+    const T = hoy(), e = esfuerzo(dias, acts, T, maxHR()) || (acts.length ? { score: 0, n: 0 } : null); if (!e) return sinDatos('tu esfuerzo');
+    const [a, b] = rango(recuperacion(dias, T)?.score), g = dias[T] || {}, L = acts.filter((x) => filtro === 'Todas' || NOMBRE[x.kind] === filtro);
+    return hero('esf', e.score, e.n ? `${e.n} ${e.n === 1 ? 'entrenamiento' : 'entrenamientos'} hoy` : 'Hoy, sin entrenamientos', e.score < a ? `Te faltan ${a - e.score} puntos` : e.score <= b ? 'Estás en tu rango' : `Te pasaste ${e.score - b} puntos`, 'El rango depende de tu recuperación.', '', [a, b])
+      + card(hd('run', 'Actividades', `${L.length} en 90 días`), `<div class="seg">${['Todas', 'Gym', 'Running'].map((t) => `<button data-f="${t}" aria-pressed="${t === filtro}">${t}</button>`).join('')}</div>`, `<div>${L.slice(0, cuantas).map((x) => { const n = aNota(carga(x, maxHR())); return `<button class="act" data-act="${esc(x.id)}"><span class="ic2" style="color:${mix(RAMP.esf[0], n)}">${ic(x.kind, 21)}</span><span class="tx"><strong>${NOMBRE[x.kind]}</strong><span>${dia(x.date)}, ${esc(x.time)}</span><span style="color:#cfc8c2">${x.distanceKm ? f1(x.distanceKm) + ' km · ' : ''}${hm(x.minutes ?? x.durationMin ?? 0)}</span></span><span class="n" style="color:${mix(RAMP.esf[0], n)}">${n}</span>${ic('next', 18)}</button>`; }).join('') || '<p class="sub">No hay actividades de este tipo.</p>'}</div>`, L.length > cuantas ? '<button class="tx-b" data-mas>Ver más</button>' : '')
+      + semana('7 días', 'esf', T, (q) => esfuerzo(dias, acts, q, maxHR())?.score)
+      + card(hd('list', 'Movimiento', 'hoy'), `<div class="tiles">${tile('Pasos', f0(g.steps), '', g.stepGoal ? `Meta ${f0(g.stepGoal)}` : '')}${tile('Calorías activas', f0(g.activeCalories), 'kcal')}</div>`);
+  },
+  eda() {
+    const r = edad(), g = C.garmin?.fitnessAge, OK = { vo2max: 'VO2 máx', rhr: 'Pulso en reposo', steps: 'Pasos', aerobic: 'Zonas de pulso', strength: 'Fuerza', bmi: 'Peso', regularity: 'Regularidad del sueño' };
+    if (!r) return vacio('Faltan tus datos', 'Se necesitan tu fecha de nacimiento (entre 25 y 80 años) y tu sexo.', '<button class="bt p" data-v="set">Completar datos</button>') + tarjetaVo2();
+    const e = r.ent, det = { vo2max: () => f1(e.vo2max), rhr: () => `${f0(e.restingHR)} ppm`, steps: () => `${f0(e.stepsPerDay)} al día`, aerobic: () => `${f0(Object.values(e.zones).reduce((a, b) => a + b, 0))} min por semana`, strength: () => `${f0(e.strengthMin)} min por semana`, bmi: () => `${f1(e.weightKg)} kg`, regularity: () => `${f0(e.sleepRegularity)} de 100` };
+    const filas = Object.entries(r.factors).sort((a, b) => a[1] - b[1]).map(([k, y]) => { const w = Math.min(50, (Math.abs(y) / 3) * 50), c = y < 0 ? 'var(--ok)' : 'var(--av)'; return `<div style="display:grid;gap:6px;padding:9px 0;border-top:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;gap:10px"><span><strong>${OK[k]}</strong> <span class="sub">${det[k]()}</span></span><b style="color:${c};font-family:var(--mono);white-space:nowrap">${y > 0.05 ? '+' : y < -0.05 ? '−' : ''}${f1(Math.abs(y))}</b></div><span class="rng"><i style="background:${c};left:${y < 0 ? 50 - w : 50}%;width:${w}%"></i></span></div>`; }).join('');
+    const cab = ok(r.age) ? `<section class="hero"><span class="k">Últimos 90 días</span><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px"><span class="n" style="font-size:96px;line-height:.95">${f1(r.age)}</span><div style="max-width:170px"><h1>${f1(Math.abs(r.delta))} años ${r.delta < 0 ? 'menos' : 'más'} que tu edad real</h1><p style="font-size:13px;color:#e6d3c9">Tienes ${r.real}. Margen: ${f1(r.low)} a ${f1(r.high)}</p></div></div></section>`
+      : vacio('Todavía no se puede calcular', r.missing.includes('vo2max') ? 'Falta el VO2 máx. Garmin lo estima al correr o caminar con GPS.' : 'Hacen falta al menos 5 de los 7 factores.');
+    return cab + tarjetaVo2(r) + (filas ? card(hd('list', 'Qué te suma y qué te resta', 'años'), `<div>${filas}</div>`) : '')
+      + (r.missing.length ? card(hd('age', 'Datos que faltan'), `<p class="sub">${r.missing.map((k) => OK[k]).join(', ')}. Pasos, zonas y sueño necesitan 54 de los últimos 90 días.</p>`) : '')
+      + card(`<p class="sub">Estimación basada en estudios poblacionales. Orienta hábitos y no es un diagnóstico.${ok(g) ? ` Fitness Age de Garmin: ${f1(g)}.` : ''}</p>`);
+  },
+  lab() {
+    const L = [...(C.labs || [])].sort((a, b) => b.fecha.localeCompare(a.fecha)), ult = L.filter((x, i) => L.findIndex((y) => y.nombre.toLowerCase() === x.nombre.toLowerCase()) === i), dentro = (x) => (x.min === null || x.valor >= x.min) && (x.max === null || x.valor <= x.max), n = ult.filter(dentro).length;
+    const fila = (x) => { const lo = x.min ?? 0, hi = x.max ?? Math.max(x.valor, lo) * 1.3, m = (hi - lo) * 0.6 || 1, A = Math.min(lo - m, x.valor), B = Math.max(hi + m, x.valor), k = (v) => Math.max(0, Math.min(100, ((v - A) / (B - A)) * 100)), o = dentro(x); return `<div style="display:grid;gap:8px;padding:11px 0;border-top:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>${esc(x.nombre)}</strong><span class="n" style="font-size:24px">${f1(x.valor)} <small>${esc(x.unidad)}</small></span></div><div class="rng"><i style="left:${k(lo)}%;width:${k(hi) - k(lo)}%"></i><b style="left:${k(x.valor)}%;background:${o ? 'var(--ok)' : 'var(--av)'}"></b></div><div style="display:flex;justify-content:space-between;align-items:center" class="sub"><span><span style="color:${o ? 'var(--ok)' : 'var(--av)'}">${o ? 'En rango' : 'Revisar'}</span> · ${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })}</span><button class="tx-b" data-dl="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">Borrar</button></div></div>`; };
+    const c = (i, t, x = '') => `<div class="campo"><label for="l_${i}">${t}</label><input id="l_${i}" name="${i}" ${x}></div>`;
+    return (ult.length ? `<section class="hero"><span class="k">Último valor de cada marcador</span><div style="display:flex;align-items:flex-end;gap:16px"><span class="n" style="font-size:80px;line-height:.95">${n}<small style="font-size:22px">/${ult.length}</small></span><h1>Valores en rango</h1></div></section>` + card(hd('lab', 'Biomarcadores', `${ult.length}`), `<div>${ult.map(fila).join('')}</div>`) : vacio('Añade tu primera analítica', 'Copia los valores y el rango de tu informe.'))
+      + card(hd('list', 'Añadir valor'), `<form id="flab">${c('nombre', 'Marcador', 'required maxlength="60" placeholder="Ej. Vitamina D"')}<div class="dos">${c('valor', 'Valor', 'required inputmode="decimal"')}${c('unidad', 'Unidad', 'maxlength="20" placeholder="ng/mL"')}</div><div class="dos">${c('min', 'Mínimo del rango', 'inputmode="decimal"')}${c('max', 'Máximo del rango', 'inputmode="decimal"')}</div>${c('fecha', 'Fecha', `type="date" required value="${hoy()}" max="${hoy()}"`)}<p class="err" role="alert"></p><button class="bt b">Guardar valor</button></form>`)
+      + card('<p class="sub">El rango lo marca tu laboratorio. Health Pro no diagnostica: comenta con tu médico lo que quede fuera.</p>');
+  },
+  set() {
+    const p = C.perfil, g = C.garmin || {}, w = reciente('weightKg'), fcG = g.maxHR, propia = !!g.clave;
+    const campo = (i, t, x, dato, pista = '', opc = 0) => { const v = p[i] || ''; return `<div class="campo"><div class="l"><label for="s_${i}">${t}</label><span class="ch ${v ? '' : dato ? 'ok' : opc ? '' : 'no'}">${v ? 'Manual' : dato ? 'Garmin' : opc ? 'Opcional' : 'Falta'}</span></div><input id="s_${i}" name="${i}" value="${esc(v)}" ${x} ${dato ? `placeholder="${esc(dato)}"` : ''}><span class="sub">${pista}</span></div>`; };
+    const dq = g.vence ? Math.ceil((Date.parse(g.vence) - Date.now()) / 864e5) : null, e = edadDe(p.nac);
+    const L = [['Sueño', 'sleepSeconds'], ['HRV', 'hrvLastNight'], ['Pulso en reposo', 'restingHR'], ['Pasos', 'steps'], ['VO2 máx', 'vo2max'], ['Peso', 'weightKg'], ['Oxígeno en sangre', 'avgSpO2']];
+    return `<div><h1 style="font-size:26px">Configuración</h1><p class="sub">${esc(U.email || '')}</p></div>`
+      + card(hd('run', 'Garmin', !clave() ? 'sin conectar' : g.ultima ? new Date(g.ultima).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'clave guardada'),
+        clave() ? `<p>Clave guardada.${dq !== null ? ` <span style="color:${dq <= 14 ? 'var(--av)' : 'inherit'}">${dq > 0 ? `Caduca en ${dq} días.` : 'Ha caducado.'}</span>` : ''}</p>${g.ultima ? `<div>${L.map(([n, k]) => { const r = reciente(k); return `<div class="li"><span>${n}</span><span style="font:12px var(--mono);color:${r ? 'var(--ok)' : 'var(--av)'}">${r ? dia(r.d) : 'No llega'}</span></div>`; }).join('')}</div>` : ''}<button class="bt b" data-sync>Sincronizar</button>` : '',
+        fallo ? `<p class="err">${esc(fallo)}</p>` : '',
+        `<form id="fgar"><div class="campo"><label for="s_clave">${clave() ? 'Cambiar la clave de API personal' : 'Clave de API personal'}</label><input id="s_clave" name="clave" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave"><span class="sub">Se crea en Garmin Connect, en la web. Es de solo lectura y se guarda en tu cuenta.</span></div><div class="campo"><label for="s_dur">Duración que elegiste</label><select id="s_dur" name="dur"><option value="30">30 días</option><option value="90">90 días</option><option value="180">180 días</option><option value="365" selected>1 año</option></select></div><button class="bt ${clave() ? '' : 'p'}">${clave() ? 'Guardar clave nueva' : 'Conectar Garmin'}</button>${propia ? '<button type="button" class="tx-b" data-quitar>Quitar esta clave</button>' : ''}</form>`, clave() ? '' : '<button class="tx-b" data-traer>Copiar la clave que usé en Life pro</button>')
+      + `<form id="fper">${card(hd('list', 'Tus datos'),
+        campo('nombre', 'Nombre', 'autocomplete="given-name" maxlength="60"'),
+        campo('nac', 'Fecha de nacimiento', `type="date" max="${hoy()}"`, null, ok(e) ? (e >= 25 && e <= 80 ? `Tienes ${e} años.` : 'La edad física admite de 25 a 80 años.') : ''),
+        `<div class="campo"><div class="l"><label for="s_sexo">Sexo</label><span class="ch ${p.sexo ? '' : 'no'}">${p.sexo ? 'Manual' : 'Falta'}</span></div><select id="s_sexo" name="sexo"><option value="">Elige</option><option value="M" ${p.sexo === 'M' ? 'selected' : ''}>Hombre</option><option value="F" ${p.sexo === 'F' ? 'selected' : ''}>Mujer</option></select><span class="sub">Ajusta la referencia de VO2 máx.</span></div>`,
+        campo('estatura', 'Estatura (cm)', 'inputmode="numeric" data-r="120,230"'),
+        campo('peso', 'Peso (kg)', 'inputmode="decimal" data-r="35,250"', w && f1(w.v), w ? 'Déjalo vacío para usar el de Garmin.' : 'Garmin no lo ha enviado: escríbelo aquí.'))}
+${card(hd('heart', 'Opcionales', 'más precisión'), campo('fcMax', 'Pulso máximo (ppm)', 'inputmode="numeric" data-r="120,230"', fcG && f0(fcG), '', 1), campo('grasa', 'Grasa corporal (%)', 'inputmode="decimal" data-r="3,60"', null, 'Evita penalizar el peso si es músculo.', 1))}
+<p class="err" role="alert"></p><button class="bt b">Guardar cambios</button></form><button class="tx-b" data-salir>Cerrar sesión</button>`;
+  },
+};
+
+const EJ = { BENCH_PRESS: 'Press de banca', SQUAT: 'Sentadilla', DEADLIFT: 'Peso muerto', ROW: 'Remo', CURL: 'Curl', LUNGE: 'Zancadas', PULL_UP: 'Dominadas', PUSH_UP: 'Flexiones', SHOULDER_PRESS: 'Press de hombro', LATERAL_RAISE: 'Elevaciones laterales', TRICEPS_EXTENSION: 'Extensión de tríceps', LEG_PRESS: 'Prensa', LEG_CURL: 'Curl femoral', CALF_RAISE: 'Gemelos', PLANK: 'Plancha', HIP_RAISE: 'Elevación de cadera', CORE: 'Core', CRUNCH: 'Abdominales', FLYE: 'Aperturas' };
+const ejercicio = (n) => EJ[n] || (n && n !== 'UNKNOWN' ? n.toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Ejercicio sin nombre');
+function verDetalle() {
+  const a = acts.find((x) => x.id === detalle.id); if (!a) { detalle = null; return V.esf(); }
+  const n = aNota(carga(a, maxHR())), min = a.minutes ?? a.durationMin ?? 0, F = detalle.fit, st = [], vol = (a.sets || []).reduce((s, x) => s + (x.volumeKg || 0), 0), ns = (a.sets || []).reduce((s, x) => s + (x.sets || 0), 0);
+  const add = (t, v, u, s) => v && st.push(tile(t, v, u, s));
+  add('Distancia', a.distanceKm && f1(a.distanceKm), 'km'); if (['run', 'walk'].includes(a.kind)) add('Ritmo medio', a.paceMinKm && ritmo(a.paceMinKm), 'por km');
+  add('Series', ns && f0(ns)); add('Volumen', vol && f0(vol), 'kg'); add('Pulso medio', a.avgHR && f0(a.avgHR), 'ppm', a.maxHR ? `Máx. ${f0(a.maxHR)}` : ''); add('Calorías', a.calories && f0(a.calories), 'kcal');
+  add('Cadencia', a.cadence && f0(a.cadence), 'pasos/min'); add('Desnivel', a.elevationGain && f0(a.elevationGain), 'm'); add('Pasos', a.steps && f0(a.steps)); add('Efecto aeróbico', a.aerobicTE && f1(a.aerobicTE), 'de 5');
+  let hr = '';
+  if (F?.hr?.length > 2) { const v = F.hr.map((q) => q.v), lo = Math.min(...v) - 6, hi = Math.max(...v) + 4, t = F.hr.at(-1).t || 1, l = F.hr.map((q, i) => `${i ? 'L' : 'M'}${((q.t / t) * 322 + 2).toFixed(1)} ${(90 - ((q.v - lo) / (hi - lo)) * 84).toFixed(1)}`).join(''); hr = `<svg viewBox="0 0 326 94" width="100%" role="img" aria-label="Pulso durante la actividad"><path d="${l}L324 93 L2 93z" fill="#ff5a1f" fill-opacity=".16"/><path d="${l}" fill="none" stroke="#ff7a2e" stroke-width="2.5" stroke-linejoin="round"/></svg><div style="display:flex;justify-content:space-between" class="sub"><span>0 min</span><span>${hm(t / 60)}</span></div>`; }
+  const zm = Math.max(1, ...(a.zones || [0])), zs = a.zones ? a.zones.map((m, i) => `<div class="fila"><span>Zona ${i + 1}</span><span class="pista"><i style="width:${(m / zm) * 100}%;background:${['#ffd592', '#ffb95e', '#ff9440', '#ff6e24', '#ff3d33'][i]}"></i></span><b>${hm(m)}</b></div>`).reverse().join('') : '';
+  const vu = (F?.laps || []).filter((l) => l.km > 0.05 && l.sec), pr = vu.map((l) => l.sec / 60 / l.km), pm = Math.min(...pr), px = Math.max(...pr);
+  return `<button class="bt" data-volver style="align-self:flex-start;display:flex;align-items:center;gap:6px;padding-left:12px">${ic('back', 18)}Actividades</button>
+<section class="hero" style="flex-direction:row;align-items:center;background:linear-gradient(135deg,${mix(RAMP.esf[1], n)} 0%,#1d1512 55%,#121013 100%)">${ic(a.kind, 26)}<div style="flex:1;min-width:0"><h1>${NOMBRE[a.kind]}</h1><p style="font-size:13px;color:#e0dbe0">${esc(a.name)}<br>${dia(a.date)}, ${esc(a.time)} · ${hm(min)}</p></div><span class="cen"><span class="n" style="font-size:50px;line-height:1;color:${mix(RAMP.esf[0], n)}">${n}</span><br><small>esfuerzo</small></span></section>`
+    + (st.length ? card(hd('list', 'Resumen'), `<div class="tiles">${st.join('')}</div>`) : '')
+    + (hr || zs || detalle.carga ? card(hd('heart', 'Pulso', a.maxHR ? `máx. ${f0(a.maxHR)} ppm` : ''), hr || (detalle.carga ? '<p class="sub">Cargando la curva…</p>' : `<p class="sub">${esc(detalle.error || 'Garmin no tiene la curva de esta actividad.')}</p>`), zs && `<div style="display:grid;gap:8px">${zs}</div>`) : '')
+    + (a.kind === 'run' && vu.length > 1 ? card(hd('trend', 'Vueltas', 'ritmo por km'), `<div style="display:grid;gap:8px">${vu.map((l, i) => `<div class="fila"><span>${i + 1} · ${f1(l.km)} km</span><span class="pista"><i style="background:var(--a2);width:${px > pm ? 45 + ((px - pr[i]) / (px - pm)) * 55 : 100}%"></i></span><b>${ritmo(pr[i])}</b></div>`).join('')}</div>`) : '')
+    + (a.sets?.length ? card(hd('strength', 'Ejercicios', `${a.sets.length}`), `<div>${a.sets.map((s) => `<div class="li"><span><strong>${esc(EJ[s.name] || EJ[s.cat] || ejercicio(s.name))}</strong><br><span class="sub">${s.sets ? `${s.sets} ${s.sets === 1 ? 'serie' : 'series'}` : ''}${s.reps ? `, ${s.reps} repeticiones` : ''}</span></span><span class="n" style="font-size:22px">${s.maxKg ? `${f1(s.maxKg)} <small>kg</small>` : ''}</span></div>`).join('')}</div>`) : '');
+}
+async function abrir(id) {
+  const uid = U.uid, yo = (detalle = { id, carga: true }); pintar(); scrollTo(0, 0);
+  try { let f = await D.leerDetalle(uid, id).catch(() => null); if (!f && clave()) { const r = await leerActividad(clave(), id); f = { hr: r.hr, laps: r.laps }; D.guardarDetalle(uid, id, f).catch(() => {}); } yo.fit = f; } catch (e) { yo.error = 'No se pudo leer la curva: ' + D.textoError(e); }
+  yo.carga = false; if (detalle === yo && vista === 'esf') pintar();
+}
+
+function pintar() {
+  if (!U) return acceso(); if (!C) return;
+  const d = new Date();
+  app.innerHTML = `<header>${LOGO}<span class="marca">Health Pro</span><span class="cuando">${C.perfil.nombre ? `<strong style="display:block;color:var(--ink);font-size:14px">${esc(C.perfil.nombre.split(' ')[0])}</strong>` : ''}${d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</span><button class="red" data-v="set" aria-label="Configuración" ${vista === 'set' ? 'aria-current="page"' : ''}>${ic('set', 20)}</button></header>
+<nav aria-label="Vistas">${TABS.map(([k, n, i]) => `<button data-v="${k}" ${k === vista ? 'aria-current="page"' : `aria-label="${n}"`}>${ic(i, 19)}${k === vista ? n : ''}</button>`).join('')}</nav>${fallo && vista !== 'set' ? card(`<p class="err">${esc(fallo)}</p>`) : ''}${V[vista]()}`;
+}
+function acceso() {
+  app.innerHTML = `<div class="acceso"><div class="top"><img class="logo g" src="icono.svg" alt=""><h1>Health Pro</h1><p style="color:#cfc8c2">Tu salud, con los datos de tu Garmin.</p></div><section class="card"><form id="flog"><div class="campo"><label for="mail">Correo</label><input id="mail" name="mail" type="email" autocomplete="username" required></div><div class="campo"><label for="pw">Contraseña</label><input id="pw" name="pw" type="password" autocomplete="current-password" required></div><p class="err" role="alert"></p><button class="bt p">Entrar</button></form><button class="tx-b" data-olvide>Olvidé mi contraseña</button></section></div>`;
+}
+
+/* ---------- acciones ---------- */
+app.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button'); if (!b) return; const s = b.dataset, err = $('.err', app);
+  if (s.v) { vista = s.v; detalle = null; pintar(); scrollTo(0, 0); }
+  else if (s.f) { filtro = s.f; cuantas = 5; pintar(); }
+  else if ('mas' in s) { cuantas += 15; pintar(); }
+  else if (s.act) abrir(s.act);
+  else if ('volver' in s) { detalle = null; pintar(); }
+  else if ('sync' in s) { b.disabled = true; await sincronizar(); pintar(); }
+  else if ('salir' in s) D.salir();
+  else if ('olvide' in s) { const m = $('#mail'); if (!m.value || !m.checkValidity()) { err.textContent = 'Escribe antes tu correo.'; m.focus(); return; } D.recuperarClave(m.value.trim()).then(() => { err.textContent = 'Si la cuenta existe, te llegará un enlace al correo.'; }).catch((e) => { err.textContent = D.textoError(e); }); }
+  else if ('traer' in s) {
+    b.disabled = true;
+    try { const k = await D.claveDeLifePro(U.uid); if (!k) { aviso('No hay ninguna clave guardada en Life pro.'); b.disabled = false; return; } if (await guardar({ garmin: { ...C.garmin, clave: k } }, 'Clave copiada')) { await sincronizar(); pintar(); } } catch (e) { aviso(D.textoError(e)); b.disabled = false; }
+  }
+  else if ('quitar' in s) { if (!confirm('¿Quitar la clave de Garmin de Health Pro?')) return; const g = { ...C.garmin }; delete g.clave; delete g.vence; guardar({ garmin: g }, 'Clave quitada'); }
+  else if (s.dl) { if (confirm('¿Borrar este valor?')) guardar({ labs: C.labs.filter((x) => x.id !== s.dl) }, 'Valor borrado'); }
+});
+async function guardar(cambio, texto) {
+  try { await D.guardarCuenta(U.uid, cambio); Object.assign(C, cambio); pintar(); aviso(texto); return true; } catch (e) { aviso(D.textoError(e)); return false; }
+}
+app.addEventListener('submit', async (ev) => {
+  ev.preventDefault(); const f = ev.target, v = Object.fromEntries(new FormData(f)), err = $('.err', f), b = $('button', f), mal = (t, i) => { if (err) err.textContent = t; else aviso(t); if (i) f.elements[i].focus(); };
+  if (f.id === 'flog') { b.disabled = true; err.textContent = ''; try { await D.entrar(v.mail.trim(), v.pw); } catch (e) { err.textContent = D.textoError(e); b.disabled = false; } }
+  if (f.id === 'fgar') { const k = v.clave.trim(); if (k.length < 8 || /[^\x21-\x7e]/.test(k)) return mal('Pega la clave completa, sin espacios.', 'clave'); if (await guardar({ garmin: { ...C.garmin, clave: k, vence: addDays(hoy(), +v.dur) } }, 'Clave guardada')) { await sincronizar(); pintar(); } }
+  if (f.id === 'fper') {
+    for (const i of f.querySelectorAll('[data-r]')) { const [a, z] = i.dataset.r.split(',').map(Number), n = nume(i.value); if (i.value.trim() && !(n >= a && n <= z)) return mal(`${$(`label[for=${i.id}]`).textContent}: escribe un valor entre ${a} y ${z}.`, i.name); if (i.value.trim()) v[i.name] = String(n).replace('.', ','); }
+    v.nombre = v.nombre.trim(); guardar({ perfil: { ...C.perfil, ...v } }, 'Cambios guardados');
+  }
+  if (f.id === 'flab') { const n = nume(v.valor), a = nume(v.min), z = nume(v.max); if (n === null) return mal('El valor tiene que ser un número.', 'valor'); if (a === null && z === null) return mal('Escribe al menos un límite del rango.', 'min'); if (a !== null && z !== null && a >= z) return mal('El mínimo tiene que ser menor que el máximo.', 'min'); guardar({ labs: [...(C.labs || []), { id: crypto.randomUUID(), nombre: v.nombre.trim(), valor: n, unidad: v.unidad.trim(), min: a, max: z, fecha: v.fecha }] }, 'Valor guardado'); }
+});
+
+D.alCambiar(async (u) => {
+  U = u; C = null; dias = {}; acts = []; fallo = ''; detalle = null; vista = 'rec';
+  if (!u) return acceso();
+  app.innerHTML = '<p class="carga" role="status">Cargando tus datos…</p>';
+  try {
+    const T = hoy(), meses = [...new Set(Array.from({ length: 14 }, (_, i) => addDays(T, -i * 7).slice(0, 7)))];
+    const [c, m] = await Promise.all([D.leerCuenta(u.uid), D.leerMeses(u.uid, meses)]);
+    if (U !== u) return;
+    dias = m.dias; acts = actividades(m.actividades);
+    C = { garmin: {}, labs: [], ...c, perfil: { ...c?.perfil } };
+    if (!c) await D.guardarCuenta(u.uid, { perfil: C.perfil });
+    pintar();
+    if (clave() && !(Date.now() - (C.garmin.ultima || 0) < 30 * 6e4)) { const p = sincronizar(true); pintar(); await p; }
+  } catch (e) { if (U !== u) return; app.innerHTML = vacio('No se pudieron abrir tus datos', D.textoError(e), '<button class="bt" data-salir>Cerrar sesión</button>'); }
+});
+
+// Botón atrás de Android: devuelve true si la app ya lo ha gestionado.
+window.__atras = () => { if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista !== 'rec') { vista = 'rec'; pintar(); scrollTo(0, 0); return true; } return false; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && U && C && clave() && Date.now() - (C.garmin.ultima || 0) > 30 * 6e4) sincronizar(true); });

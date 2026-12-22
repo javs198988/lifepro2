@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build/
+.herramientas/
+*.apk
+*.jks
+*.keystore
+firma.properties

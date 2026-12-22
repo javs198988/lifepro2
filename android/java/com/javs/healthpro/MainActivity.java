@@ -1,0 +1,116 @@
+package com.javs.healthpro;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class MainActivity extends Activity {
+    private static final String HOST = "localhost";
+    private WebView web;
+    private final ExecutorService red = Executors.newFixedThreadPool(4);
+
+    @Override protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(11, 10, 10));
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new Cliente());
+        web.addJavascriptInterface(new Puente(), "HealthProNative");
+
+        FrameLayout marco = new FrameLayout(this);
+        marco.setBackgroundColor(Color.rgb(11, 10, 10));
+        marco.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 30) { // Android 15 dibuja detrás de las barras y del teclado
+            getWindow().setDecorFitsSystemWindows(false);
+            marco.setOnApplyWindowInsetsListener((v, i) -> {
+                Insets b = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        setContentView(marco);
+        web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("!!(window.__atras && window.__atras())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+    }
+
+    @Override protected void onDestroy() {
+        red.shutdownNow();
+        web.destroy();
+        super.onDestroy();
+    }
+
+    /** Sirve los archivos incluidos en el APK. Cualquier otra dirección se abre en el navegador. */
+    private final class Cliente extends WebViewClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            if (!HOST.equals(u.getHost())) return null;
+            String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+            try {
+                return new WebResourceResponse(tipo(p), p.endsWith(".woff2") ? null : "utf-8", getAssets().open("www" + p));
+            } catch (IOException e) {
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+            }
+        }
+
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            if ("https".equals(u.getScheme()) && HOST.equals(u.getHost())) return false;
+            if ("https".equals(u.getScheme())) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { /* sin navegador */ }
+            }
+            return true;
+        }
+
+        private String tipo(String p) {
+            if (p.endsWith(".html")) return "text/html";
+            if (p.endsWith(".js")) return "text/javascript";
+            if (p.endsWith(".css")) return "text/css";
+            if (p.endsWith(".svg")) return "image/svg+xml";
+            if (p.endsWith(".woff2")) return "font/woff2";
+            return "application/octet-stream";
+        }
+    }
+
+    private final class Puente {
+        @JavascriptInterface public void pedir(String id, String metodo, String ruta, String auth) {
+            if (id == null || !id.matches("\\d{1,9}") || red.isShutdown()) return;
+            red.execute(() -> {
+                Garmin.Respuesta r;
+                try { r = Garmin.pedir(Garmin.BASE, metodo, ruta, auth); } catch (IOException | RuntimeException e) { r = new Garmin.Respuesta(0, new byte[0]); }
+                String js = "window.__hp&&window.__hp('" + id + "'," + r.estado + ",'" + Base64.encodeToString(r.cuerpo, Base64.NO_WRAP) + "')";
+                runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
+            });
+        }
+    }
+}
