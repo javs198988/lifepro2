@@ -1,7 +1,7 @@
 import * as D from './datos.js';
 import { leerDias, leerActividad } from './garmin.js';
 import { sueno, recuperacion, esfuerzo, carga, aNota, rango, baseline, addDays } from './notas.js';
-import { physiologicalAge, inputsFromHistory, vo2Median } from './edad-fisiologica.js';
+import { physiologicalAge, inputsFromHistory, vo2Median, zonesToMinutes } from './edad-fisiologica.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -62,7 +62,7 @@ function edad() {
   const ent = inputsFromHistory({
     profile: { age, sex: p.sexo, heightCm: nume(p.estatura) ?? undefined }, today: hoy(),
     days: Object.entries(dias).map(([date, d]) => ({ ...d, date, sleep: d.sleepStartMs ? { start: d.sleepStartMs, end: d.sleepEndMs } : null })),
-    activities: acts.map((a) => ({ date: a.date, type: /strength|weight/i.test(a.type) ? 'strength' : a.kind, minutes: a.minutes ?? a.durationMin ?? 0, zones: a.zones && { z2: a.zones[1], z3: a.zones[2], z4: a.zones[3], z5: a.zones[4] } })),
+    activities: acts.map((a) => ({ date: a.date, type: /strength|weight/i.test(a.type) ? 'strength' : a.kind, minutes: a.minutes ?? a.durationMin ?? 0, zones: a.zones && { z1: a.zones[0], z2: a.zones[1], z3: a.zones[2], z4: a.zones[3], z5: a.zones[4] } })),
   });
   if (!ok(ent.vo2max)) ent.vo2max = reciente('vo2max')?.v; // cambia despacio: vale el último de 90 días
   if (ok(nume(p.peso))) ent.weightKg = nume(p.peso);
@@ -147,15 +147,15 @@ const V = {
       + card(hd('list', 'Movimiento', 'hoy'), `<div class="tiles">${tile('Pasos', f0(g.steps), '', g.stepGoal ? `Meta ${f0(g.stepGoal)}` : '')}${tile('Calorías activas', f0(g.activeCalories), 'kcal')}</div>`);
   },
   eda() {
-    const r = edad(), g = C.garmin?.fitnessAge, OK = { vo2max: 'VO2 máx', rhr: 'Pulso en reposo', steps: 'Pasos', aerobic: 'Zonas de pulso', strength: 'Fuerza', bmi: 'Peso', regularity: 'Regularidad del sueño' };
+    const r = edad(), g = C.garmin?.fitnessAge, OK = { vo2max: 'VO2 máx', rhr: 'Pulso en reposo', steps: 'Pasos', base: 'Zonas 1-3', intensity: 'Zonas 4-5', strength: 'Fuerza', bmi: 'Peso', regularity: 'Regularidad del sueño' };
     if (!r) return vacio('Faltan tus datos', 'Se necesitan tu fecha de nacimiento (entre 25 y 80 años) y tu sexo.', '<button class="bt p" data-v="set">Completar datos</button>') + tarjetaVo2();
-    const e = r.ent, det = { vo2max: () => f1(e.vo2max), rhr: () => `${f0(e.restingHR)} ppm`, steps: () => `${f0(e.stepsPerDay)} al día`, aerobic: () => `${f0(Object.values(e.zones).reduce((a, b) => a + b, 0))} min por semana`, strength: () => `${f0(e.strengthMin)} min por semana`, bmi: () => `${f1(e.weightKg)} kg`, regularity: () => `${f0(e.sleepRegularity)} de 100` };
+    const e = r.ent, det = { vo2max: () => f1(e.vo2max), rhr: () => `${f0(e.restingHR)} ppm`, steps: () => `${f0(e.stepsPerDay)} al día`, base: () => `${f0(e.zones.z1 + e.zones.z2 + e.zones.z3)} min por semana, cuentan ${f0(zonesToMinutes(e.zones).moderate)}`, intensity: () => `${f0(e.zones.z4 + e.zones.z5)} min por semana`, strength: () => `${f0(e.strengthMin)} min por semana`, bmi: () => `${f1(e.weightKg)} kg`, regularity: () => `${f0(e.sleepRegularity)} de 100` };
     const filas = Object.entries(r.factors).sort((a, b) => a[1] - b[1]).map(([k, y]) => { const w = Math.min(50, (Math.abs(y) / 3) * 50), c = y < 0 ? 'var(--ok)' : 'var(--av)'; return `<div style="display:grid;gap:6px;padding:9px 0;border-top:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;gap:10px"><span><strong>${OK[k]}</strong> <span class="sub">${det[k]()}</span></span><b style="color:${c};font-family:var(--mono);white-space:nowrap">${y > 0.05 ? '+' : y < -0.05 ? '−' : ''}${f1(Math.abs(y))}</b></div><span class="rng"><i style="background:${c};left:${y < 0 ? 50 - w : 50}%;width:${w}%"></i></span></div>`; }).join('');
     const cab = ok(r.age) ? `<section class="hero"><span class="k">Últimos 90 días</span><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px"><span class="n" style="font-size:96px;line-height:.95">${f1(r.age)}</span><div style="max-width:170px"><h1>${f1(Math.abs(r.delta))} años ${r.delta < 0 ? 'menos' : 'más'} que tu edad real</h1><p style="font-size:13px;color:#e6d3c9">Tienes ${r.real}. Margen: ${f1(r.low)} a ${f1(r.high)}</p></div></div></section>`
-      : vacio('Todavía no se puede calcular', r.missing.includes('vo2max') ? 'Falta el VO2 máx. Garmin lo estima al correr o caminar con GPS.' : 'Hacen falta al menos 5 de los 7 factores.');
+      : vacio('Todavía no se puede calcular', r.missing.includes('vo2max') ? 'Falta el VO2 máx. Garmin lo estima al correr o caminar con GPS.' : 'Hacen falta más datos de tu reloj o de tu perfil.');
     return cab + tarjetaVo2(r) + (filas ? card(hd('list', 'Qué te suma y qué te resta', 'años'), `<div>${filas}</div>`) : '')
       + (r.missing.length ? card(hd('age', 'Datos que faltan'), `<p class="sub">${r.missing.map((k) => OK[k]).join(', ')}. Pasos, zonas y sueño necesitan 54 de los últimos 90 días.</p>`) : '')
-      + card(`<p class="sub">Estimación basada en estudios poblacionales. Orienta hábitos y no es un diagnóstico.${ok(g) ? ` Fitness Age de Garmin: ${f1(g)}.` : ''}</p>`);
+      + card(`<p class="sub">Estimación basada en estudios poblacionales. Orienta hábitos y no es un diagnóstico. En las zonas 1-3, la 1 no cuenta y la 2 cuenta al 60 %.${ok(g) ? ` Fitness Age de Garmin: ${f1(g)}.` : ''}</p>`);
   },
   lab() {
     const L = [...(C.labs || [])].sort((a, b) => b.fecha.localeCompare(a.fecha)), ult = L.filter((x, i) => L.findIndex((y) => y.nombre.toLowerCase() === x.nombre.toLowerCase()) === i), dentro = (x) => (x.min === null || x.valor >= x.min) && (x.max === null || x.valor <= x.max), n = ult.filter(dentro).length;

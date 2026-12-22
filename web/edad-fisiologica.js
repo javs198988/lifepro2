@@ -46,9 +46,13 @@ export function vo2Median(age, sex) {
   return sex === 'F' ? 37.6 - 0.386 * (a - 25) : 48.0 - 0.472 * (a - 25);
 }
 
-// Zonas de Garmin (% de pulso máximo) a minutos moderados (64-76 %) y vigorosos (77 % o más).
+// Zonas de Garmin (% de pulso máximo) en dos factores separados:
+//   base (zonas 1-3): moderado empieza en el 64 %, así que cuenta el 60 % de la zona 2 y toda la 3.
+//     La zona 1 es ligera: no la cubren los estudios y ya está en los pasos, por eso vale 0.
+//   intensidad (zonas 4-5): todo vigoroso.
+// El tramo alto de la zona 3 (77-80 %) sería vigoroso; aquí cuenta como base para que se lea mejor.
 export function zonesToMinutes({ z2 = 0, z3 = 0, z4 = 0, z5 = 0 }) {
-  return { moderate: 0.6 * z2 + 0.6 * z3, vigorous: 0.4 * z3 + z4 + z5 };
+  return { moderate: 0.6 * z2 + z3, vigorous: z4 + z5 };
 }
 
 function lnBMI(bmi, bodyFat, sex) {
@@ -61,16 +65,16 @@ function lnBMI(bmi, bodyFat, sex) {
 // relErr: incertidumbre de la asociación. meas: error del reloj, en años.
 const ERR = {
   vo2max: { rel: 0.3, meas: 1.2 }, rhr: { rel: 0.25, meas: 0.1 },
-  steps: { rel: 0.2, meas: 0.2 }, aerobic: { rel: 0.25, meas: 0.2 },
+  steps: { rel: 0.2, meas: 0.2 }, base: { rel: 0.25, meas: 0.15 }, intensity: { rel: 0.25, meas: 0.15 },
   strength: { rel: 0.45, meas: 0.2 }, bmi: { rel: 0.2, meas: 0.1 }, regularity: { rel: 0.4, meas: 0.4 },
 };
 // Ancho extra, en años, cuando falta el dato.
-const MISSING = { vo2max: 2.5, rhr: 0.5, steps: 1.2, aerobic: 1, strength: 0.8, bmi: 1.5, regularity: 1.2 };
+const MISSING = { vo2max: 2.5, rhr: 0.5, steps: 1.2, base: 0.7, intensity: 0.7, strength: 0.8, bmi: 1.5, regularity: 1.2 };
 
 /**
  * @param {object} d
  *  age, sex ('M' | 'F'), vo2max, restingHR, stepsPerDay,
- *  zones {z2,z3,z4,z5} min/semana de actividades registradas,
+ *  zones {z1,z2,z3,z4,z5} min/semana de actividades registradas,
  *  strengthMin min/semana, weightKg, heightCm, bodyFatPct?, sleepRegularity (SRI 0-100)
  */
 export function physiologicalAge(d) {
@@ -86,8 +90,8 @@ export function physiologicalAge(d) {
   if (isNum(d.stepsPerDay)) raw.steps = YEARS * (lnHR(CURVES.steps, d.stepsPerDay) - lnHR(CURVES.steps, REF.steps));
   if (d.zones) {
     const m = zonesToMinutes(d.zones);
-    raw.aerobic = YEARS * (lnHR(CURVES.moderate, m.moderate) + lnHR(CURVES.vigorous, m.vigorous)
-      - lnHR(CURVES.moderate, REF.moderate) - lnHR(CURVES.vigorous, REF.vigorous));
+    raw.base = YEARS * (lnHR(CURVES.moderate, m.moderate) - lnHR(CURVES.moderate, REF.moderate));
+    raw.intensity = YEARS * (lnHR(CURVES.vigorous, m.vigorous) - lnHR(CURVES.vigorous, REF.vigorous));
   }
   if (isNum(d.strengthMin)) raw.strength = YEARS * (lnHR(CURVES.strength, d.strengthMin) - lnHR(CURVES.strength, REF.strength));
   if (isNum(d.weightKg) && isNum(d.heightCm)) {
@@ -100,8 +104,8 @@ export function physiologicalAge(d) {
   // Además, parte de su beneficio ya está en el VO2 máx.
   const w = { vo2max: 1, rhr: OVERLAP.rhr, strength: 1, bmi: 1, regularity: 1 };
   const mov = isNum(raw.vo2max) ? OVERLAP.movement : 1;
-  const both = isNum(raw.steps) && isNum(raw.aerobic);
-  w.steps = w.aerobic = mov * (both ? OVERLAP.shared : 1);
+  const both = isNum(raw.steps) && isNum(raw.base);
+  w.steps = w.base = w.intensity = mov * (both ? OVERLAP.shared : 1);
 
   const factors = {};
   let total = 0, variance = 0;
@@ -115,7 +119,8 @@ export function physiologicalAge(d) {
   total = clamp(total, -12, 15);
   const margin = 1.645 * Math.sqrt(variance); // banda aproximada del 90 %, sin validar
   const age = d.age + total;
-  const enough = isNum(raw.vo2max) && Object.keys(factors).length >= 5;
+  const sources = Object.keys(factors).length - ('intensity' in factors ? 1 : 0); // las dos filas de zonas son un solo dato
+  const enough = isNum(raw.vo2max) && sources >= 5;
   return {
     age: enough ? age : null, delta: enough ? total : null,
     low: enough ? age - margin : null, high: enough ? age + margin : null,
@@ -150,7 +155,7 @@ export function sleepRegularityIndex(nights) {
  * Resume el historial en las entradas del cálculo.
  * profile: { age, sex, heightCm }
  * days: [{ date: 'AAAA-MM-DD', steps?, restingHR?, vo2max?, weightKg?, bodyFatPct?, sleep?: {start, end} }]
- * activities: [{ date, type, minutes, zones?: {z2,z3,z4,z5} }]   (type 'strength' = fuerza)
+ * activities: [{ date, type, minutes, zones?: {z1,z2,z3,z4,z5} }]   (type 'strength' = fuerza)
  * today: 'AAAA-MM-DD' (no se incluye: el día aún no ha terminado)
  * Un dato con cobertura insuficiente se omite, y el cálculo amplía su margen.
  */
@@ -174,7 +179,7 @@ export function inputsFromHistory({ profile, days, activities, today }) {
   // Sin actividades puede ser descanso o reloj guardado: solo vale 0 si el reloj se usó.
   if (pick('steps', 90).length >= 0.6 * 90) {
     const acts = activities.filter((a) => inWin(a, 90)), weeks = 90 / 7;
-    const z = { z2: 0, z3: 0, z4: 0, z5: 0 };
+    const z = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 };
     let strength = 0;
     for (const a of acts) {
       if (a.type === 'strength') strength += a.minutes; // no cuenta también como aeróbico
