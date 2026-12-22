@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { leerFilas, estado, numero } from '../web/labs.js';
+import { leerFilas, estado, numero, escrito } from '../web/labs.js';
 
 const una = (...celdas) => leerFilas([{ celdas }]).valores[0];
 test('números con coma o punto', () => {
@@ -31,3 +31,8 @@ test('óptimo, estable y fuera', () => {
   assert.equal(estado({ texto: 'Negativo', ref: 'Negativo' }), 'optimo'); assert.equal(estado({ texto: 'Positivo', ref: 'Negativo' }), 'fuera');
 });
 test('avisa si el laboratorio marcó un valor que parece en rango', () => assert.match(una('Glucosa', '88 *', 'mg/dL', '70 - 99').duda, /marcó/));
+test('corregir a mano: miles y decimales', () => {
+  const leu = { valor: 7250, min: 4500, max: 11000 }, den = { valor: 1.018, min: 1.005, max: 1.03 };
+  assert.equal(escrito('6.450', leu), 6450); assert.equal(escrito('6450', leu), 6450); assert.equal(escrito('1.020', den), 1.02); assert.equal(escrito('5,2', den), 5.2);
+  assert.equal(escrito('248.000', { valor: 250000, min: null, max: null }), 248000); assert.equal(escrito(' ', leu), null); assert.ok(Number.isNaN(escrito('abc', leu)) && Number.isNaN(escrito('-3', leu)));
+});

@@ -146,3 +146,11 @@ export function estado(x) {
   const m = (max - min) * B;
   return v < min + m || v > max - m ? 'estable' : 'optimo';
 }
+
+/** Número escrito a mano al corregir x. '' = null; no válido = NaN. «6.450» son miles si el marcador ya se mueve en miles. */
+export function escrito(t, x) {
+  t = t.trim(); if (!t) return null;
+  if (!/^\d+(?:[.,]\d+)?$|^\d{1,3}(?:[.,]\d{3})+$/.test(t)) return NaN;
+  const miles = Math.max(x.valor || 0, x.min || 0, x.max || 0) >= 1000 && /^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(t);
+  return miles || (t.match(/[.,]/g) || []).length > 1 ? parseFloat(t.replace(/[.,]/g, '')) : parseFloat(t.replace(',', '.'));
+}

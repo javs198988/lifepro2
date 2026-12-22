@@ -1,5 +1,5 @@
 import * as D from './datos.js';
-import { leerFilas, estado, marcador, clave as claveLab, GRUPOS } from './labs.js';
+import { leerFilas, estado, escrito, marcador, clave as claveLab, GRUPOS } from './labs.js';
 import { leerDias, leerActividad } from './garmin.js';
 import { sueno, recuperacion, esfuerzo, carga, aNota, rango, baseline, addDays } from './notas.js';
 import { physiologicalAge, inputsFromHistory, vo2Median, zonesToMinutes } from './edad-fisiologica.js';
@@ -17,7 +17,7 @@ const nume = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); r
 const aviso = (t) => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3500); };
 
 /* ---------- piezas ---------- */
-const P = { casa: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', pdf: '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>', rec: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
+const P = { lapiz: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', casa: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', pdf: '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>', rec: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
 const ic = (n, s = 15) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const hd = (i, t, r = '') => `<div class="hd"><span class="ico">${ic(i)}</span><h2>${t}</h2><span>${esc(r)}</span></div>`;
 const card = (...x) => `<section class="card">${x.join('')}</section>`;
@@ -49,7 +49,7 @@ function semana(titulo, tipo, fin, valor, tope = 100, txt = f0, k = 1) {
 }
 
 /* ---------- estado ---------- */
-let U = null, C = null, dias = {}, acts = [], vista = 'hoy', detalle = null, filtro = 'Todas', cuantas = 5, lote = null, verLab = 'todos', ocupado = false, fallo = '';
+let U = null, C = null, dias = {}, acts = [], vista = 'hoy', detalle = null, filtro = 'Todas', cuantas = 5, lote = null, edita = null, verLab = 'todos', ocupado = false, fallo = '';
 const clave = () => C?.garmin?.clave || '';
 const actividades = (o) => Object.values(o).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 const maxHR = () => nume(C.perfil.fcMax) || C.garmin?.maxHR || 190;
@@ -135,9 +135,19 @@ function barraLab(x) {
 }
 function marcadorHtml(x) {
   const [t, c] = EST[estado(x)], a = x.antes, d = a && ok(a.valor) && ok(x.valor) && a.unidad === x.unidad ? x.valor - a.valor : null;
-  return `<div class="mk"><div class="l"><strong>${esc(x.nombre)}</strong><span class="n" style="font-size:24px;color:${c}">${x.texto ? `<span style="font:600 15px Inter,sans-serif">${esc(x.texto)}</span>` : `${esc(x.signo || '')}${fv(x.valor)}`} <small>${esc(x.unidad)}</small></span></div>${barraLab(x)}<div class="l sub"><span><span style="color:${c}">${t}</span>${rangoTxt(x) && rangoTxt(x) !== t ? ` · ${rangoTxt(x)}` : ''}</span><span>${d === null ? fecha(x.fecha, { day: 'numeric', month: 'short', year: '2-digit' }) : `${d > 0 ? '+' : d < 0 ? '−' : '='}${d ? fv(Math.abs(Math.round(d * 1000) / 1000)) : ''} desde ${fecha(a.fecha, { month: 'short', year: '2-digit' })}`}</span></div></div>`;
+  return `<button class="mk" data-ed="${esc(x.id)}" aria-label="${esc(x.nombre)}: ${x.texto ? esc(x.texto) : fv(x.valor)} ${esc(x.unidad)}, ${t}. Editar"><div class="l"><strong>${esc(x.nombre)} <span class="lap">${ic('lapiz', 13)}</span></strong><span class="n" style="font-size:24px;color:${c}">${x.texto ? `<span style="font:600 15px Inter,sans-serif">${esc(x.texto)}</span>` : `${esc(x.signo || '')}${fv(x.valor)}`} <small>${esc(x.unidad)}</small></span></div>${barraLab(x)}<div class="l sub"><span><span style="color:${c}">${t}</span>${rangoTxt(x) && rangoTxt(x) !== t ? ` · ${rangoTxt(x)}` : ''}</span><span>${d === null ? fecha(x.fecha, { day: 'numeric', month: 'short', year: '2-digit' }) : `${d > 0 ? '+' : d < 0 ? '−' : '='}${d ? fv(Math.abs(Math.round(d * 1000) / 1000)) : ''} desde ${fecha(a.fecha, { month: 'short', year: '2-digit' })}`}</span></div></button>`;
 }
 const botonPdf = (t) => `<label class="bt b pdf">${ic('pdf', 19)}${t}<input type="file" id="fpdf" accept="application/pdf,.pdf"></label>`;
+function verEdicion() {
+  const x = C.labs.find((q) => q.id === edita); if (!x) { edita = null; return V.lab(); }
+  const [t, c] = EST[estado(x)], es = (v) => (ok(v) ? String(v).replace('.', ',') : ''), k = claveLab(x), inf = (C.informes || []).find((q) => q.id === x.informe);
+  const cp = (i, n, v, a = '') => `<div class="campo"><label for="m_${i}">${n}</label><input id="m_${i}" name="${i}" value="${esc(v)}" ${a}></div>`, num = 'inputmode="decimal"';
+  const otros = C.labs.filter((q) => q.id !== x.id && claveLab(q) === k).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  return `<button class="bt" data-cierra style="align-self:flex-start;display:flex;align-items:center;gap:6px;padding-left:12px">${ic('back', 18)}Laboratorios</button>`
+    + card(`<div class="mk" style="padding:0;border:0"><div class="l"><h1>${esc(x.nombre)}</h1><span class="n" style="font-size:28px;color:${c}">${x.texto ? `<span style="font:600 16px Inter,sans-serif">${esc(x.texto)}</span>` : `${esc(x.signo || '')}${fv(x.valor)}`} <small>${esc(x.unidad)}</small></span></div>${barraLab(x)}<div class="l sub"><span style="color:${c}">${t}</span><span>${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div></div>`, inf ? `<p class="sub" style="overflow-wrap:anywhere">Viene de ${esc(inf.nombre)}.</p>` : '')
+    + card(hd('lapiz', 'Editar'), `<form id="fmk">${cp('nombre', 'Marcador', x.nombre, 'required maxlength="60"')}${x.texto ? `<div class="dos">${cp('texto', 'Resultado', x.texto, 'required maxlength="60"')}${cp('ref', 'Esperado', x.ref || '', 'maxlength="60"')}</div>` : `<div class="dos">${cp('valor', 'Valor', es(x.valor), `required ${num}`)}${cp('unidad', 'Unidad', x.unidad, 'maxlength="20"')}</div><div class="dos">${cp('min', 'Mínimo del rango', es(x.min), num)}${cp('max', 'Máximo del rango', es(x.max), num)}</div><p class="sub">Si tu laboratorio solo da un límite, deja el otro vacío.</p>`}${cp('fecha', 'Fecha', x.fecha, `type="date" required max="${hoy()}"`)}<p class="err" role="alert"></p><button class="bt b">Guardar cambios</button><button type="button" class="tx-b" data-borramk>Borrar este valor</button></form>`)
+    + (otros.length ? card(hd('trend', 'Otras fechas', String(otros.length)), `<div>${otros.map((q) => `<button class="act" data-ed="${esc(q.id)}" style="min-height:56px"><span class="tx"><strong>${q.texto ? esc(q.texto) : `${esc(q.signo || '')}${fv(q.valor)}`} <small class="sub">${esc(q.unidad)}</small></strong><span>${fecha(q.fecha, { day: 'numeric', month: 'short', year: 'numeric' })}</span></span><span style="color:${EST[estado(q)][1]}">${EST[estado(q)][0]}</span>${ic('next', 18)}</button>`).join('')}</div>`) : '');
+}
 const LEY = '<p class="sub">El rango es el de tu laboratorio. <b style="color:#5dcaa5">Óptimo</b>: dentro y con holgura. <b style="color:#fcd34d">Estable</b>: dentro, pero cerca de un límite. <b style="color:#ff7566">Fuera de rango</b>: no lo cumple. Es una orientación, no un diagnóstico: coméntalo con tu médico.</p>';
 function verLote() {
   const L = lote; if (L.leyendo) return vacio('Leyendo tu analítica', L.nombre);
@@ -170,7 +180,10 @@ async function abrirPdf(archivo, password) {
   }
   if (vista === 'lab') { pintar(); scrollTo(0, 0); }
 }
-let errLab = '';
+let errLab = '', alturaLab = 0;
+function cierraEdicion() { edita = null; pintar(); scrollTo(0, alturaLab); }
+// Quita un valor y ajusta su analítica; si era el último, la analítica también se va.
+const sinValor = (x) => ({ labs: C.labs.filter((q) => q.id !== x.id), informes: (C.informes || []).map((q) => (q.id === x.informe ? { ...q, n: q.n - 1 } : q)).filter((q) => q.n > 0) });
 
 function desglose(e) {
   const p = (e.parts || []).filter((x) => x.pts >= 0.05); if (!p.length) return '';
@@ -238,6 +251,7 @@ const V = {
   },
   lab() {
     if (lote) return verLote();
+    if (edita) return verEdicion();
     const L = labs(), n = cuenta(L), orden = { fuera: 0, estable: 1, optimo: 2, sin: 3 }, ver = L.filter((x) => verLab === 'todos' || estado(x) === verLab), er = errLab ? card(`<p class="err">${esc(errLab)}</p>`) : '';
     const c = (i, t, x = '') => `<div class="campo"><label for="l_${i}">${t}</label><input id="l_${i}" name="${i}" ${x}></div>`;
     const grupos = GRUPOS.map((g) => [g, ver.filter((x) => x.grupo === g).sort((a, b) => orden[estado(a)] - orden[estado(b)] || a.nombre.localeCompare(b.nombre))]).filter((x) => x[1].length);
@@ -245,7 +259,7 @@ const V = {
     return er + (L.length ? `<section class="hero"><span class="k">Última analítica: ${fecha(L.map((x) => x.fecha).sort().at(-1), { day: 'numeric', month: 'short', year: 'numeric' })}</span><h1>${n.fuera ? `${n.fuera} ${n.fuera === 1 ? 'valor fuera' : 'valores fuera'} de rango` : 'Todo dentro de rango'}</h1>${anillo(n)}${botonPdf('Adjuntar otra analítica')}</section>
 <div class="seg">${[['todos', 'Todos'], ['optimo', 'Óptimo'], ['estable', 'Estable'], ['fuera', 'Fuera']].map(([k, t]) => `<button data-l="${k}" aria-pressed="${k === verLab}">${t}</button>`).join('')}</div>` + (grupos.map(([g, x]) => card(hd('lab', g, String(x.length)), `<div>${x.map(marcadorHtml).join('')}</div>`)).join('') || card('<p class="sub cen">No hay valores en este grupo.</p>'))
       : vacio('Adjunta tu analítica', 'Se leen los resultados del PDF y se comparan con los rangos de tu laboratorio.', botonPdf('Adjuntar PDF')))
-      + card(LEY, '<p class="sub">El PDF se lee en tu móvil y no se guarda ni se envía. Solo se guardan los resultados, en tu cuenta.</p>')
+      + card(LEY, '<p class="sub">Toca un marcador para corregir su valor o su rango. El PDF se lee en tu móvil y no se guarda ni se envía. Solo se guardan los resultados, en tu cuenta.</p>')
       + `<details class="card"><summary>Añadir un valor a mano</summary><form id="flab">${c('nombre', 'Marcador', 'required maxlength="60" placeholder="Ej. Vitamina D"')}<div class="dos">${c('valor', 'Valor', 'required inputmode="decimal"')}${c('unidad', 'Unidad', 'maxlength="20" placeholder="ng/mL"')}</div><div class="dos">${c('min', 'Mínimo del rango', 'inputmode="decimal"')}${c('max', 'Máximo del rango', 'inputmode="decimal"')}</div>${c('fecha', 'Fecha', `type="date" required value="${hoy()}" max="${hoy()}"`)}<p class="err" role="alert"></p><button class="bt b">Guardar valor</button></form></details>`
       + (inf.length || manual.length ? card(hd('list', 'Guardado'), `<div>${[...inf].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((x) => `<div class="li"><span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(x.nombre)}</strong><br><span class="sub">${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })} · ${x.n} valores</span></span><button class="tx-b" data-di="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">Borrar</button></div>`).join('')}${manual.map((x) => `<div class="li"><span><strong>${esc(x.nombre)}</strong><br><span class="sub">${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })} · a mano</span></span><button class="tx-b" data-dl="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">Borrar</button></div>`).join('')}</div>`) : '');
   },
@@ -309,8 +323,11 @@ function acceso() {
 /* ---------- acciones ---------- */
 app.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b) return; const s = b.dataset, err = $('.err', app);
-  if (s.v) { vista = s.v; detalle = null; lote = null; errLab = ''; if (s.act) abrir(s.act); else { pintar(); scrollTo(0, 0); } }
+  if (s.v) { vista = s.v; detalle = null; lote = null; edita = null; errLab = ''; if (s.act) abrir(s.act); else { pintar(); scrollTo(0, 0); } }
   else if (s.l) { verLab = s.l; pintar(); }
+  else if (s.ed) { if (!edita) alturaLab = scrollY; edita = s.ed; pintar(); scrollTo(0, 0); }
+  else if ('cierra' in s) cierraEdicion();
+  else if ('borramk' in s) { const x = C.labs.find((q) => q.id === edita); if (confirm(`¿Borrar ${x.nombre} del ${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })}?`)) { const id = edita; edita = null; if (await guardar(sinValor(x), 'Valor borrado')) scrollTo(0, alturaLab); else { edita = id; pintar(); } } }
   else if ('cancela' in s) { lote = null; pintar(); scrollTo(0, 0); }
   else if ('guardalote' in s) guardarLote(b);
   else if (s.di) { const x = C.informes.find((q) => q.id === s.di); if (confirm(`¿Borrar «${x.nombre}» y sus ${x.n} valores?`)) guardar({ informes: C.informes.filter((q) => q.id !== s.di), labs: C.labs.filter((q) => q.informe !== s.di) }, 'Analítica borrada'); }
@@ -326,7 +343,7 @@ app.addEventListener('click', async (ev) => {
     try { const k = await D.claveDeLifePro(U.uid); if (!k) { aviso('No hay ninguna clave guardada en Life pro.'); b.disabled = false; return; } if (await guardar({ garmin: { ...C.garmin, clave: k } }, 'Clave copiada')) { await sincronizar(); pintar(); } } catch (e) { aviso(D.textoError(e)); b.disabled = false; }
   }
   else if ('quitar' in s) { if (!confirm('¿Quitar la clave de Garmin de Health Pro?')) return; const g = { ...C.garmin }; delete g.clave; delete g.vence; guardar({ garmin: g }, 'Clave quitada'); }
-  else if (s.dl) { if (confirm('¿Borrar este valor?')) guardar({ labs: C.labs.filter((x) => x.id !== s.dl) }, 'Valor borrado'); }
+  else if (s.dl) { if (confirm('¿Borrar este valor?')) guardar(sinValor(C.labs.find((x) => x.id === s.dl)), 'Valor borrado'); }
 });
 app.addEventListener('change', (ev) => {
   const t = ev.target, k = t.dataset;
@@ -334,7 +351,7 @@ app.addEventListener('change', (ev) => {
   if (!lote?.valores) return;
   if (t.id === 'lf') lote.fecha = t.value;
   else if (k.si !== undefined) { lote.valores[k.si].si = t.checked; repinta(); }
-  else if (k.e !== undefined) { const x = lote.valores[k.e], v = nume(t.value); if (k.k === 'valor' && v === null) { t.value = String(x.valor).replace('.', ','); return aviso('El valor tiene que ser un número.'); } x[k.k] = v; x.duda = ''; x.abierto = true; repinta(); }
+  else if (k.e !== undefined) { const x = lote.valores[k.e], v = escrito(t.value, x); if (Number.isNaN(v) || (k.k === 'valor' && v === null)) { t.value = ok(x[k.k]) ? String(x[k.k]).replace('.', ',') : ''; return aviso('Tiene que ser un número.'); } x[k.k] = v; x.duda = ''; x.abierto = true; repinta(); }
 });
 function repinta() { const y = scrollY; pintar(); scrollTo(0, y); }
 async function guardarLote(b) {
@@ -358,12 +375,26 @@ app.addEventListener('submit', async (ev) => {
     for (const i of f.querySelectorAll('[data-r]')) { const [a, z] = i.dataset.r.split(',').map(Number), n = nume(i.value); if (i.value.trim() && !(n >= a && n <= z)) return mal(`${$(`label[for=${i.id}]`).textContent}: escribe un valor entre ${a} y ${z}.`, i.name); if (i.value.trim()) v[i.name] = String(n).replace('.', ','); }
     v.nombre = v.nombre.trim(); guardar({ perfil: { ...C.perfil, ...v } }, 'Cambios guardados');
   }
+  if (f.id === 'fmk') {
+    const x = C.labs.find((q) => q.id === edita), nombre = v.nombre.trim(), c = { nombre, fecha: v.fecha }; if (!nombre) return mal('Escribe el nombre del marcador.', 'nombre');
+    if (nombre !== x.nombre) c.grupo = marcador(nombre).grupo;
+    if (x.texto) Object.assign(c, { texto: v.texto.trim(), ref: v.ref.trim() });
+    else {
+      const [n, a, z] = [v.valor, v.min, v.max].map((t) => escrito(t, x));
+      for (const [q, i, t] of [[n, 'valor', 'El valor'], [a, 'min', 'El mínimo'], [z, 'max', 'El máximo']]) if (Number.isNaN(q) || (i === 'valor' && q === null)) return mal(`${t} tiene que ser un número.`, i);
+      if (a !== null && z !== null && a >= z) return mal('El mínimo tiene que ser menor que el máximo.', 'min');
+      Object.assign(c, { valor: n, unidad: v.unidad.trim(), min: a, max: z }); if (n !== x.valor) c.signo = '';
+    }
+    const id = edita; edita = null; b.disabled = true;
+    if (await guardar({ labs: C.labs.map((q) => (q.id === id ? { ...q, ...c } : q)) }, 'Cambios guardados')) scrollTo(0, alturaLab); else { edita = id; b.disabled = false; }
+    return;
+  }
   if (f.id === 'fclv') return abrirPdf(lote.archivo, v.c);
   if (f.id === 'flab') { const n = nume(v.valor), a = nume(v.min), z = nume(v.max); if (n === null) return mal('El valor tiene que ser un número.', 'valor'); if (a === null && z === null) return mal('Escribe al menos un límite del rango.', 'min'); if (a !== null && z !== null && a >= z) return mal('El mínimo tiene que ser menor que el máximo.', 'min'); guardar({ labs: [...(C.labs || []), { id: crypto.randomUUID(), nombre: v.nombre.trim(), valor: n, unidad: v.unidad.trim(), min: a, max: z, fecha: v.fecha }] }, 'Valor guardado'); }
 });
 
 D.alCambiar(async (u) => {
-  U = u; C = null; dias = {}; acts = []; fallo = ''; detalle = null; vista = 'hoy'; lote = null;
+  U = u; C = null; dias = {}; acts = []; fallo = ''; detalle = null; vista = 'hoy'; lote = null; edita = null;
   if (!u) return acceso();
   app.innerHTML = '<p class="carga" role="status">Cargando tus datos…</p>';
   try {
@@ -379,5 +410,5 @@ D.alCambiar(async (u) => {
 });
 
 // Botón atrás de Android: devuelve true si la app ya lo ha gestionado.
-window.__atras = () => { if (lote) { lote = null; pintar(); return true; } if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista !== 'hoy') { vista = 'hoy'; pintar(); scrollTo(0, 0); return true; } return false; };
+window.__atras = () => { if (edita) { cierraEdicion(); return true; } if (lote) { lote = null; pintar(); return true; } if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista !== 'hoy') { vista = 'hoy'; pintar(); scrollTo(0, 0); return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && U && C && clave() && Date.now() - (C.garmin.ultima || 0) > 30 * 6e4) sincronizar(true); });
