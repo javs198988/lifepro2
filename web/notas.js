@@ -66,11 +66,34 @@ export function carga(a, maxHR = 190) {
 }
 export const aNota = (load) => Math.round(100 * (1 - Math.exp(-load / 235)));
 
-/** Esfuerzo: entrenamientos más una parte pequeña por los pasos dados fuera de ellos. */
+/**
+ * Actividad del día fuera de los entrenamientos, en las mismas unidades que carga().
+ * Solo cuenta lo que no pertenece a una actividad registrada, para no sumarlo dos veces.
+ * El tope (35) equivale a 14 puntos: mucho menos que una sesión normal de gym o running.
+ */
+export const TOPE_DIA = 35;
+export function cargaDiaria(d, acts) {
+  if (!d) return [];
+  const suma = (f) => acts.reduce((s, a) => s + (f(a) || 0), 0), pos = (x) => Math.max(0, x || 0);
+  // Las calorías de una actividad incluyen las de reposo de ese rato (unas 1,2 por minuto si Garmin no lo detalla).
+  const kcalEj = suma((a) => pos(a.calories - (a.bmrCalories ?? 1.2 * (a.minutes ?? a.durationMin ?? 0))));
+  const reposo = d.restingCalories ?? pos((d.totalCalories ?? 0) - (d.activeCalories ?? 0));
+  const p = [
+    { name: 'Pasos', load: (pos(d.steps - suma((a) => a.steps)) / 1000) * 1.5 },
+    { name: 'Calorías activas', load: (pos(d.activeCalories - kcalEj) / 100) * 1.5 },
+    { name: 'Calorías en reposo', load: (reposo / 1000) * 1.5 },
+    { name: 'Pisos', load: pos(d.floors - suma((a) => a.floors)) * 0.25 },
+  ].filter((x) => x.load > 0), tot = p.reduce((s, x) => s + x.load, 0), k = tot > TOPE_DIA ? TOPE_DIA / tot : 1;
+  return p.map((x) => ({ ...x, load: x.load * k }));
+}
+
+/** Esfuerzo del día: entrenamientos más una parte pequeña por la actividad diaria. */
 export function esfuerzo(days, activities, date, maxHR) {
   const acts = activities.filter((a) => a.date === date), d = days[date];
   if (!d && !acts.length) return null;
-  const pasos = Math.max(0, (d?.steps || 0) - acts.reduce((s, a) => s + (a.steps || 0), 0));
-  return { score: aNota(acts.reduce((s, a) => s + carga(a, maxHR), 0) + pasos / 500), n: acts.length };
+  const ej = acts.reduce((s, a) => s + carga(a, maxHR), 0), parts = [...(ej ? [{ name: 'Entrenamientos', load: ej, ej: true }] : []), ...cargaDiaria(d, acts)];
+  const tot = parts.reduce((s, x) => s + x.load, 0), score = aNota(tot);
+  const base = aNota(ej), resto = tot - ej; // el entrenamiento conserva su nota; el día se reparte lo que añade
+  return { score, n: acts.length, parts: parts.map((x) => ({ ...x, pts: x.ej ? base : ((score - base) * x.load) / resto })) };
 }
 export const rango = (rec) => (!ok(rec) ? [35, 55] : rec < 34 ? [10, 30] : rec < 67 ? [35, 55] : [55, 70]);

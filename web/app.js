@@ -172,6 +172,11 @@ async function abrirPdf(archivo, password) {
 }
 let errLab = '';
 
+function desglose(e) {
+  const p = (e.parts || []).filter((x) => x.pts >= 0.05); if (!p.length) return '';
+  const m = Math.max(...p.map((x) => x.pts)), dia = p.filter((x) => !x.ej).reduce((s, x) => s + x.pts, 0);
+  return card(hd('bolt', 'De dónde sale', 'puntos'), `<div style="display:grid;gap:9px">${p.map((x) => `<div class="fila" style="grid-template-columns:128px 1fr 38px"><span>${x.name}</span><span class="pista"><i style="width:${Math.max(2, (x.pts / m) * 100)}%;background:${x.ej ? '#ff6e24' : '#ffd592'}"></i></span><b>${f1(x.pts)}</b></div>`).join('')}</div>`, `<p class="sub">Tu actividad diaria suma ${f1(dia)} puntos. Como mucho puede llegar a 14, para que pese menos que un entrenamiento.</p>`);
+}
 function tarjetaVo2(r) {
   const u = reciente('vo2max'); if (!u) return '';
   const h = Object.keys(dias).filter((d) => ok(dias[d].vo2max)).sort().map((d) => [Date.parse(d), dias[d].vo2max]), v = h.map((x) => x[1]), lo = Math.min(...v) - 1, hi = Math.max(...v) + 1, a = h[0][0], z = h.at(-1)[0];
@@ -215,6 +220,7 @@ const V = {
     const T = hoy(), e = esfuerzo(dias, acts, T, maxHR()) || (acts.length ? { score: 0, n: 0 } : null); if (!e) return sinDatos('tu esfuerzo');
     const [a, b] = rango(recuperacion(dias, T)?.score), g = dias[T] || {}, L = acts.filter((x) => filtro === 'Todas' || NOMBRE[x.kind] === filtro);
     return hero('esf', e.score, e.n ? `${e.n} ${e.n === 1 ? 'entrenamiento' : 'entrenamientos'} hoy` : 'Hoy, sin entrenamientos', e.score < a ? `Te faltan ${a - e.score} puntos` : e.score <= b ? 'Estás en tu rango' : `Te pasaste ${e.score - b} puntos`, 'El rango depende de tu recuperación.', '', [a, b])
+      + desglose(e)
       + card(hd('run', 'Actividades', `${L.length} en 90 días`), `<div class="seg">${['Todas', 'Gym', 'Running'].map((t) => `<button data-f="${t}" aria-pressed="${t === filtro}">${t}</button>`).join('')}</div>`, `<div>${L.slice(0, cuantas).map((x) => { const n = aNota(carga(x, maxHR())); return `<button class="act" data-act="${esc(x.id)}"><span class="ic2" style="color:${mix(RAMP.esf[0], n)}">${ic(x.kind, 21)}</span><span class="tx"><strong>${NOMBRE[x.kind]}</strong><span>${dia(x.date)}, ${esc(x.time)}</span><span style="color:#cfc8c2">${x.distanceKm ? f1(x.distanceKm) + ' km · ' : ''}${hm(x.minutes ?? x.durationMin ?? 0)}</span></span><span class="n" style="color:${mix(RAMP.esf[0], n)}">${n}</span>${ic('next', 18)}</button>`; }).join('') || '<p class="sub">No hay actividades de este tipo.</p>'}</div>`, L.length > cuantas ? '<button class="tx-b" data-mas>Ver más</button>' : '')
       + semana('7 días', 'esf', T, (q) => esfuerzo(dias, acts, q, maxHR())?.score)
       + card(hd('list', 'Movimiento', 'hoy'), `<div class="tiles">${tile('Pasos', f0(g.steps), '', g.stepGoal ? `Meta ${f0(g.stepGoal)}` : '')}${tile('Calorías activas', f0(g.activeCalories), 'kcal')}</div>`);

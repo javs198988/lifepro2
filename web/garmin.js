@@ -38,6 +38,7 @@ export function normalize({ summaries = [], sleeps = [], activities = [], hrv = 
       avgStress: num(get(s, 'stress', 'avgLevel')),
       activeCalories: num(get(s, 'calories', 'burnedActive')),
       totalCalories: num(get(s, 'calories', 'burnedTotal')),
+      restingCalories: num(get(s, 'calories', 'burnedResting')),
       distanceKm: num(get(s, 'movement', 'steps', 'distanceInMeters')) !== null ? Math.round(get(s, 'movement', 'steps', 'distanceInMeters') / 10) / 100 : null,
       floors: num(get(s, 'movement', 'floorsAscended', 'value')),
       minHR: num(get(s, 'heartRate', 'minValue')),
@@ -115,7 +116,7 @@ export function extend(base, { activities = [], sleeps = [], weight = null, zone
     Object.assign(a, {
       minutes: num(r.duration) === null ? null : r.duration / 60,
       movingMin: num(r.movingDuration) === null ? null : r.movingDuration / 60,
-      maxHR: num(r.maxHR), steps: num(r.steps), load: num(r.activityTrainingLoad),
+      maxHR: num(r.maxHR), steps: num(r.steps), bmrCalories: num(r.bmrCalories), floors: num(r.floorsClimbed), load: num(r.activityTrainingLoad),
       cadence: cad === null ? null : Math.round(cad),
       zones: z.some((v) => v !== null) ? z.map((v) => Math.round((v || 0) / 6) / 10) : null, // minutos
       sets: (Array.isArray(r.summarizedExerciseSets) ? r.summarizedExerciseSets : []).map((s) => ({
