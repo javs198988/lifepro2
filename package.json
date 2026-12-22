@@ -1,7 +1,7 @@
 {
   "name": "health-pro",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "web": "node scripts/web.mjs",
@@ -12,7 +12,8 @@
     "@fontsource/anton": "^5.1.0",
     "@fontsource/inter": "^5.1.0",
     "@fontsource/jetbrains-mono": "^5.1.0",
-    "firebase": "10.12.2"
+    "firebase": "10.12.2",
+    "pdfjs-dist": "^4.10.38"
   },
   "devDependencies": {
     "@garmin/fitsdk": "^21.158.0",

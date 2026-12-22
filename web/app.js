@@ -1,4 +1,5 @@
 import * as D from './datos.js';
+import { leerFilas, estado, marcador, clave as claveLab, GRUPOS } from './labs.js';
 import { leerDias, leerActividad } from './garmin.js';
 import { sueno, recuperacion, esfuerzo, carga, aNota, rango, baseline, addDays } from './notas.js';
 import { physiologicalAge, inputsFromHistory, vo2Median, zonesToMinutes } from './edad-fisiologica.js';
@@ -16,7 +17,7 @@ const nume = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); r
 const aviso = (t) => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3500); };
 
 /* ---------- piezas ---------- */
-const P = { rec: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
+const P = { casa: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', pdf: '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>', rec: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
 const ic = (n, s = 15) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const hd = (i, t, r = '') => `<div class="hd"><span class="ico">${ic(i)}</span><h2>${t}</h2><span>${esc(r)}</span></div>`;
 const card = (...x) => `<section class="card">${x.join('')}</section>`;
@@ -48,7 +49,7 @@ function semana(titulo, tipo, fin, valor, tope = 100, txt = f0, k = 1) {
 }
 
 /* ---------- estado ---------- */
-let U = null, C = null, dias = {}, acts = [], vista = 'rec', detalle = null, filtro = 'Todas', cuantas = 5, ocupado = false, fallo = '';
+let U = null, C = null, dias = {}, acts = [], vista = 'hoy', detalle = null, filtro = 'Todas', cuantas = 5, lote = null, verLab = 'todos', ocupado = false, fallo = '';
 const clave = () => C?.garmin?.clave || '';
 const actividades = (o) => Object.values(o).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 const maxHR = () => nume(C.perfil.fcMax) || C.garmin?.maxHR || 190;
@@ -103,13 +104,69 @@ async function sincronizar(silencio) {
 }
 
 /* ---------- vistas ---------- */
-const TABS = [['rec', 'Recuperación', 'rec'], ['sue', 'Sueño', 'moon'], ['esf', 'Esfuerzo', 'bolt'], ['eda', 'Edad física', 'age'], ['lab', 'Laboratorios', 'lab']];
+const TABS = [['hoy', 'Inicio', 'casa'], ['rec', 'Recuperación', 'rec'], ['sue', 'Sueño', 'moon'], ['esf', 'Esfuerzo', 'bolt'], ['eda', 'Edad física', 'age'], ['lab', 'Laboratorios', 'lab']];
 const LOGO = '<img class="logo" src="icono.svg" alt="">';
 const vacio = (t, s, b = '') => card(`<div class="cen" style="display:grid;gap:10px;justify-items:center;padding:28px 8px"><h1>${t}</h1><p class="sub">${esc(s)}</p>${b}</div>`);
 const sinDatos = (que) => (!clave() ? vacio('Conecta tu Garmin', `Hace falta para calcular ${que}.`, '<button class="bt p" data-v="set">Ir a configuración</button>')
   : ocupado ? vacio('Leyendo tu Garmin', 'La primera vez se traen 90 días y tarda un poco más.') : vacio('Aún no hay datos', fallo || `Sincroniza el reloj con Garmin Connect para calcular ${que}.`, '<button class="bt b" data-sync>Sincronizar</button>'));
 const ultimo = (f) => { for (let i = 0; i < 7; i++) { const d = addDays(hoy(), -i), r = f(d); if (r) return { d, r }; } return null; };
 const dia = (d) => (d === hoy() ? 'Hoy' : d === addDays(hoy(), -1) ? 'Ayer' : fecha(d));
+
+function mini(t, n, x) {
+  const v = x?.r.score, [ra] = RAMP[t], c = ok(v) ? mix(ra, v) : '#6d6560', w = Math.max(v || 0, 0.5), px = 50 - 40 * Math.cos((Math.PI * w) / 100), py = 50 - 40 * Math.sin((Math.PI * w) / 100);
+  return `<button class="mini" data-v="${t}" aria-label="${n}: ${ok(v) ? `${v} de 100` : 'sin datos'}"><svg viewBox="0 0 100 60" aria-hidden="true"><g fill="none" stroke-width="9" stroke-linecap="round"><path d="M10 50A40 40 0 0 1 90 50" stroke="rgba(255,255,255,.12)"/>${ok(v) ? `<path d="M10 50A40 40 0 0 1 ${px.toFixed(1)} ${py.toFixed(1)}" stroke="${c}"/>` : ''}</g><text x="50" y="52" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="31" fill="#f5f2ee">${ok(v) ? v : '–'}</text></svg><strong style="color:${c}">${n}</strong><small>${x ? (t === 'esf' ? (x.r.n ? `${x.r.n} ${x.r.n === 1 ? 'sesión' : 'sesiones'}` : 'Sin sesiones') : dia(x.d)) : 'Sin datos'}</small></button>`;
+}
+/* laboratorios */
+const EST = { optimo: ['Óptimo', '#5dcaa5'], estable: ['Estable', '#fcd34d'], fuera: ['Fuera de rango', '#ff7566'], sin: ['Sin rango', '#a59d97'] };
+const labs = () => { const L = [...(C.labs || [])].sort((a, b) => b.fecha.localeCompare(a.fecha)), m = new Map(); for (const x of L) { const k = claveLab(x); if (!m.has(k)) m.set(k, { ...x, grupo: x.grupo || marcador(x.nombre).grupo, antes: null }); else if (!m.get(k).antes) m.get(k).antes = x; } return [...m.values()]; };
+const cuenta = (L) => L.reduce((n, x) => { n[estado(x)]++; return n; }, { optimo: 0, estable: 0, fuera: 0, sin: 0 });
+const fv = (v) => (ok(v) ? v.toLocaleString('es-ES', { maximumFractionDigits: 3, useGrouping: 'always' }) : '');
+const rangoTxt = (x) => (x.texto ? (x.ref ? `Esperado: ${esc(x.ref)}` : '') : x.min !== null && x.max !== null ? `${fv(x.min)} a ${fv(x.max)}` : x.max !== null ? `Hasta ${fv(x.max)}` : x.min !== null ? `Desde ${fv(x.min)}` : 'Sin rango');
+function filaLab(suelta) {
+  const L = labs(), n = cuenta(L); if (!L.length && !suelta) return '';
+  const h = `<button class="act" data-v="lab"><span class="ic2" style="color:var(--a2)">${ic('lab', 21)}</span><span class="tx"><strong>Laboratorios</strong><span>${L.length ? `${L.length} marcadores, ${n.optimo} óptimos` : 'Adjunta tu primera analítica'}</span></span><span style="font-weight:600;color:${n.fuera ? EST.fuera[1] : EST.optimo[1]}">${L.length ? (n.fuera ? `${n.fuera} fuera` : 'Todo en rango') : ''}</span>${ic('next', 18)}</button>`;
+  return suelta ? h : `<section class="card" style="padding-top:4px;padding-bottom:4px">${h}</section>`;
+}
+function barraLab(x) {
+  if (x.texto || (x.min === null && x.max === null)) return '';
+  const lo = x.min ?? 0, hi = x.max ?? Math.max(x.valor * 1.15, lo * 2), m = (hi - lo) * 0.35 || 1, A = Math.min(x.min ? lo - m : lo, x.valor - m * 0.15), B = Math.max(hi + m, x.valor + m * 0.15), k = (v) => ((v - A) / (B - A)) * 100, b = (hi - lo) * 0.15;
+  const o1 = x.min ? (x.max === null ? lo * 1.15 : lo + b) : lo, o2 = x.max === null ? hi : x.min ? hi - b : hi * 0.85, z = (a, c, q) => `<i style="left:${k(a)}%;width:${Math.max(0, k(c) - k(a))}%;background:${q};border-radius:0"></i>`;
+  return `<div class="rng">${z(lo, o1, 'rgba(252,211,77,.45)')}${z(o1, o2, 'rgba(93,202,165,.5)')}${z(o2, hi, 'rgba(252,211,77,.45)')}<b style="left:${k(x.valor)}%;background:#fff;box-shadow:0 0 0 2px #17120f"></b></div>`;
+}
+function marcadorHtml(x) {
+  const [t, c] = EST[estado(x)], a = x.antes, d = a && ok(a.valor) && ok(x.valor) && a.unidad === x.unidad ? x.valor - a.valor : null;
+  return `<div class="mk"><div class="l"><strong>${esc(x.nombre)}</strong><span class="n" style="font-size:24px;color:${c}">${x.texto ? `<span style="font:600 15px Inter,sans-serif">${esc(x.texto)}</span>` : `${esc(x.signo || '')}${fv(x.valor)}`} <small>${esc(x.unidad)}</small></span></div>${barraLab(x)}<div class="l sub"><span><span style="color:${c}">${t}</span>${rangoTxt(x) && rangoTxt(x) !== t ? ` · ${rangoTxt(x)}` : ''}</span><span>${d === null ? fecha(x.fecha, { day: 'numeric', month: 'short', year: '2-digit' }) : `${d > 0 ? '+' : d < 0 ? '−' : '='}${d ? fv(Math.abs(Math.round(d * 1000) / 1000)) : ''} desde ${fecha(a.fecha, { month: 'short', year: '2-digit' })}`}</span></div></div>`;
+}
+const botonPdf = (t) => `<label class="bt b pdf">${ic('pdf', 19)}${t}<input type="file" id="fpdf" accept="application/pdf,.pdf"></label>`;
+const LEY = '<p class="sub">El rango es el de tu laboratorio. <b style="color:#5dcaa5">Óptimo</b>: dentro y con holgura. <b style="color:#fcd34d">Estable</b>: dentro, pero cerca de un límite. <b style="color:#ff7566">Fuera de rango</b>: no lo cumple. Es una orientación, no un diagnóstico: coméntalo con tu médico.</p>';
+function verLote() {
+  const L = lote; if (L.leyendo) return vacio('Leyendo tu analítica', L.nombre);
+  if (L.pide) return card(hd('pdf', 'PDF protegido'), `<form id="fclv"><p class="sub">${esc(L.nombre)} tiene contraseña. Muchos laboratorios usan tu número de documento. No se guarda.</p><div class="campo"><label for="pdfc">Contraseña del PDF</label><input id="pdfc" name="c" type="password" autocomplete="off" required></div><p class="err" role="alert">${L.mala ? 'Esa contraseña no abre el archivo.' : ''}</p><button class="bt b">Abrir</button><button type="button" class="tx-b" data-cancela>Cancelar</button></form>`);
+  const sel = L.valores.filter((x) => x.si), n = cuenta(sel), dudas = L.valores.filter((x) => x.duda).length;
+  const inp = (i, k, t, v, m = 'inputmode="decimal"') => `<div class="campo"><label for="e${i}${k}">${t}</label><input id="e${i}${k}" data-e="${i}" data-k="${k}" value="${esc(v ?? '')}" ${m}></div>`, es = (v) => (ok(v) ? String(v).replace('.', ',') : '');
+  return `<div><h1 style="font-size:24px">Revisa antes de guardar</h1><p class="sub">${esc(L.nombre)}</p></div>`
+    + card(`<div class="cen"><span class="n" style="font-size:46px">${L.valores.length}</span> <strong>resultados encontrados</strong></div>${tiraEst(n)}${dudas ? `<p class="err" style="min-height:0">${dudas === 1 ? 'Hay 1 por comprobar' : `Hay ${dudas} por comprobar`}. Compáralos con tu PDF.</p>` : '<p class="sub">Compara algunos con tu PDF: la lectura automática puede fallar.</p>'}<div class="campo"><label for="lf">Fecha de la analítica</label><input id="lf" type="date" max="${hoy()}" value="${L.fecha || ''}">${L.fecha ? '' : '<span class="err">No la encontré en el PDF: elígela.</span>'}</div>`)
+    + card(`<div>${L.valores.map((x, i) => { const [t, c] = EST[estado(x)]; return `<div class="rv"><input type="checkbox" data-si="${i}" aria-label="Guardar ${esc(x.nombre)}" ${x.si ? 'checked' : ''}><details ${x.abierto ? 'open' : ''}><summary><span class="tx"><strong>${esc(x.nombre)}</strong><span class="sub">${rangoTxt(x)}${x.duda ? ` · <span style="color:var(--av)">${x.duda}</span>` : ''}</span></span><span style="text-align:right"><strong>${x.texto ? esc(x.texto) : `${esc(x.signo || '')}${fv(x.valor)}`} <small class="sub">${esc(x.unidad)}</small></strong><br><span style="font-size:12px;color:${c}">${t}</span></span></summary>${x.texto ? '<p class="sub">Resultado en texto: quítalo si no es correcto.</p>' : `<div class="tresc">${inp(i, 'valor', 'Valor', es(x.valor))}${inp(i, 'min', 'Mínimo', es(x.min))}${inp(i, 'max', 'Máximo', es(x.max))}</div>`}</details></div>`; }).join('')}</div>`)
+    + `<p class="err" role="alert" id="lerr"></p><button class="bt p" data-guardalote ${sel.length ? '' : 'disabled'}>Guardar ${sel.length} ${sel.length === 1 ? 'resultado' : 'resultados'}</button><button class="tx-b" data-cancela>Descartar</button>`;
+}
+const tiraEst = (n) => { const K = ['optimo', 'estable', 'fuera', 'sin'].filter((k) => n[k]); return `<div class="tira" role="img" aria-label="${K.map((k) => `${n[k]} ${EST[k][0]}`).join(', ')}">${K.map((k) => `<i style="flex:${n[k]};background:${EST[k][1]}"></i>`).join('')}</div><div class="ley">${['optimo', 'estable', 'fuera', ...(n.sin ? ['sin'] : [])].map((k) => `<span><b class="n" style="font-size:24px;color:${EST[k][1]}">${n[k]}</b><br>${EST[k][0]}</span>`).join('')}</div>`; };
+async function abrirPdf(archivo, password) {
+  const uid = U.uid, base = { nombre: archivo.name || 'analítica.pdf', archivo }, yo = (lote = { ...base, leyendo: true }); pintar();
+  try {
+    if (archivo.size > 25e6) throw new Error('El archivo pesa más de 25 MB.');
+    const datos = new Uint8Array(await archivo.arrayBuffer()), { leerPdf } = await import('./pdf.js'), filas = await leerPdf(datos, password);
+    if (lote !== yo || U?.uid !== uid) return;
+    if (!filas.length) throw new Error('Este PDF es una imagen escaneada y no tiene texto que leer. Pide a tu laboratorio el PDF original o añade los valores a mano.');
+    const r = leerFilas(filas); if (!r.valores.length) throw new Error('No encontré resultados en este PDF. Puedes añadirlos a mano.');
+    lote = { ...base, fecha: r.fecha, valores: r.valores.map((x) => ({ ...x, si: true })) };
+  } catch (e) {
+    if (lote !== yo) return;
+    if (e?.name === 'PasswordException') lote = { ...base, pide: true, mala: password !== undefined };
+    else { lote = null; errLab = e?.name === 'InvalidPDFException' ? 'El archivo no es un PDF válido.' : e.message; }
+  }
+  if (vista === 'lab') { pintar(); scrollTo(0, 0); }
+}
+let errLab = '';
 
 function tarjetaVo2(r) {
   const u = reciente('vo2max'); if (!u) return '';
@@ -121,6 +178,18 @@ function tarjetaVo2(r) {
 }
 
 const V = {
+  hoy() {
+    const T = hoy(), R = ultimo((d) => recuperacion(dias, d)), S = ultimo((d) => sueno(dias, d)), E = esfuerzo(dias, acts, T, maxHR()) || (acts.length ? { score: 0, n: 0 } : null);
+    const hora = new Date().getHours(), n = C.perfil.nombre?.split(' ')[0], saludo = `<h1 style="font-size:26px">${hora < 12 ? 'Buenos días' : hora < 20 ? 'Buenas tardes' : 'Buenas noches'}${n ? `, ${esc(n)}` : ''}</h1>`;
+    if (!R && !S && !E) return saludo + sinDatos('tus notas') + filaLab();
+    const [a, b] = rango(R?.d === T ? R.r.score : null), e = E?.score ?? 0, listo = !R || R.d !== T ? '' : R.r.score < 34 ? 'Hoy toca recuperar.' : R.r.score < 67 ? 'Ve con calma.' : 'Tu cuerpo está listo.';
+    const plan = !E ? '' : e < a ? `Te faltan ${a - e} puntos de esfuerzo para tu rango de hoy (${a} a ${b}).` : e <= b ? `Ya estás en tu rango de esfuerzo de hoy (${a} a ${b}).` : `Te pasaste ${e - b} puntos de tu rango de hoy (${a} a ${b}).`;
+    const g = dias[T] || {}, s = S && dias[S.d], c = (k, u) => { const m = baseline(dias, k, R?.d || T); return m ? `Media ${f0(m.mean)} ${u}` : ''; }, h = R ? dias[R.d] : {}, ac = acts[0], ed = edad();
+    const fila = (v, i, t, sub, val, col = 'var(--ink)', extra = '') => `<button class="act" data-v="${v}" ${extra}><span class="ic2" style="color:var(--a2)">${ic(i, 21)}</span><span class="tx"><strong>${t}</strong><span>${sub}</span></span><span class="n" style="font-size:26px;color:${col}">${val}</span>${ic('next', 18)}</button>`;
+    return saludo + `<section class="card"><div class="tres">${mini('rec', 'Recuperación', R)}${mini('sue', 'Sueño', S)}${mini('esf', 'Esfuerzo', E && { d: T, r: E })}</div>${listo || plan ? `<p class="cen"><strong>${listo}</strong> <span style="color:#cfc8c2">${plan}</span></p>` : ''}</section>`
+      + card(hd('heart', 'Resumen', 'hoy'), `<div class="tiles">${tile('Dormiste', S ? hm(S.r.min) : '–', '', S ? `Pedías ${hm(S.r.need)}` : '')}${tile('HRV nocturna', f0(h.hrvLastNight), 'ms', c('hrvLastNight', 'ms'))}${tile('Pulso en reposo', f0(h.restingHR), 'ppm', c('restingHR', 'ppm'))}${tile('Body Battery', f0(g.bodyBatteryMax), '', 'Máxima del día')}${tile('Pasos', f0(g.steps), '', g.stepGoal ? `Meta ${f0(g.stepGoal)}` : '')}${tile('Calorías activas', f0(g.activeCalories), 'kcal')}</div>`)
+      + `<section class="card" style="gap:0;padding-top:4px;padding-bottom:4px">${ac ? fila('esf', ac.kind, NOMBRE[ac.kind], `${dia(ac.date)}, ${esc(ac.time)} · ${ac.distanceKm ? f1(ac.distanceKm) + ' km' : hm(ac.minutes ?? ac.durationMin ?? 0)}`, aNota(carga(ac, maxHR())), mix(RAMP.esf[0], aNota(carga(ac, maxHR()))), `data-act="${esc(ac.id)}"`) : ''}${ok(ed?.age) ? fila('eda', 'age', 'Edad física', `${f1(Math.abs(ed.delta))} años ${ed.delta < 0 ? 'menos' : 'más'} que la real`, f1(ed.age)) : fila('eda', 'age', 'Edad física', 'Faltan datos para calcularla', '–')}${filaLab(true)}</section>`;
+  },
   rec() {
     const x = ultimo((d) => recuperacion(dias, d)); if (!x) return sinDatos('tu recuperación');
     const { d, r } = x, g = dias[d], cmp = (k, u) => { const b = baseline(dias, k, d); return b ? `Media ${f1(b.mean)} ${u}` : ''; }, [a, b] = rango(r.score);
@@ -158,12 +227,17 @@ const V = {
       + card(`<p class="sub">Estimación basada en estudios poblacionales. Orienta hábitos y no es un diagnóstico. En las zonas 1-3, la 1 no cuenta y la 2 cuenta al 60 %.${ok(g) ? ` Fitness Age de Garmin: ${f1(g)}.` : ''}</p>`);
   },
   lab() {
-    const L = [...(C.labs || [])].sort((a, b) => b.fecha.localeCompare(a.fecha)), ult = L.filter((x, i) => L.findIndex((y) => y.nombre.toLowerCase() === x.nombre.toLowerCase()) === i), dentro = (x) => (x.min === null || x.valor >= x.min) && (x.max === null || x.valor <= x.max), n = ult.filter(dentro).length;
-    const fila = (x) => { const lo = x.min ?? 0, hi = x.max ?? Math.max(x.valor, lo) * 1.3, m = (hi - lo) * 0.6 || 1, A = Math.min(lo - m, x.valor), B = Math.max(hi + m, x.valor), k = (v) => Math.max(0, Math.min(100, ((v - A) / (B - A)) * 100)), o = dentro(x); return `<div style="display:grid;gap:8px;padding:11px 0;border-top:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>${esc(x.nombre)}</strong><span class="n" style="font-size:24px">${f1(x.valor)} <small>${esc(x.unidad)}</small></span></div><div class="rng"><i style="left:${k(lo)}%;width:${k(hi) - k(lo)}%"></i><b style="left:${k(x.valor)}%;background:${o ? 'var(--ok)' : 'var(--av)'}"></b></div><div style="display:flex;justify-content:space-between;align-items:center" class="sub"><span><span style="color:${o ? 'var(--ok)' : 'var(--av)'}">${o ? 'En rango' : 'Revisar'}</span> · ${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })}</span><button class="tx-b" data-dl="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">Borrar</button></div></div>`; };
+    if (lote) return verLote();
+    const L = labs(), n = cuenta(L), orden = { fuera: 0, estable: 1, optimo: 2, sin: 3 }, ver = L.filter((x) => verLab === 'todos' || estado(x) === verLab), er = errLab ? card(`<p class="err">${esc(errLab)}</p>`) : '';
     const c = (i, t, x = '') => `<div class="campo"><label for="l_${i}">${t}</label><input id="l_${i}" name="${i}" ${x}></div>`;
-    return (ult.length ? `<section class="hero"><span class="k">Último valor de cada marcador</span><div style="display:flex;align-items:flex-end;gap:16px"><span class="n" style="font-size:80px;line-height:.95">${n}<small style="font-size:22px">/${ult.length}</small></span><h1>Valores en rango</h1></div></section>` + card(hd('lab', 'Biomarcadores', `${ult.length}`), `<div>${ult.map(fila).join('')}</div>`) : vacio('Añade tu primera analítica', 'Copia los valores y el rango de tu informe.'))
-      + card(hd('list', 'Añadir valor'), `<form id="flab">${c('nombre', 'Marcador', 'required maxlength="60" placeholder="Ej. Vitamina D"')}<div class="dos">${c('valor', 'Valor', 'required inputmode="decimal"')}${c('unidad', 'Unidad', 'maxlength="20" placeholder="ng/mL"')}</div><div class="dos">${c('min', 'Mínimo del rango', 'inputmode="decimal"')}${c('max', 'Máximo del rango', 'inputmode="decimal"')}</div>${c('fecha', 'Fecha', `type="date" required value="${hoy()}" max="${hoy()}"`)}<p class="err" role="alert"></p><button class="bt b">Guardar valor</button></form>`)
-      + card('<p class="sub">El rango lo marca tu laboratorio. Health Pro no diagnostica: comenta con tu médico lo que quede fuera.</p>');
+    const grupos = GRUPOS.map((g) => [g, ver.filter((x) => x.grupo === g).sort((a, b) => orden[estado(a)] - orden[estado(b)] || a.nombre.localeCompare(b.nombre))]).filter((x) => x[1].length);
+    const inf = C.informes || [], manual = (C.labs || []).filter((x) => !x.informe);
+    return er + (L.length ? `<section class="hero"><span class="k">${L.length} marcadores · último: ${fecha(L.map((x) => x.fecha).sort().at(-1), { day: 'numeric', month: 'short', year: 'numeric' })}</span><h1>${n.fuera ? `${n.fuera} ${n.fuera === 1 ? 'valor fuera' : 'valores fuera'} de rango` : 'Todo dentro de rango'}</h1>${tiraEst(n)}${botonPdf('Adjuntar otra analítica')}</section>
+<div class="seg">${[['todos', 'Todos'], ['optimo', 'Óptimo'], ['estable', 'Estable'], ['fuera', 'Fuera']].map(([k, t]) => `<button data-l="${k}" aria-pressed="${k === verLab}">${t}</button>`).join('')}</div>` + (grupos.map(([g, x]) => card(hd('lab', g, String(x.length)), `<div>${x.map(marcadorHtml).join('')}</div>`)).join('') || card('<p class="sub cen">No hay valores en este grupo.</p>'))
+      : vacio('Adjunta tu analítica', 'Se leen los resultados del PDF y se comparan con los rangos de tu laboratorio.', botonPdf('Adjuntar PDF')))
+      + card(LEY, '<p class="sub">El PDF se lee en tu móvil y no se guarda ni se envía. Solo se guardan los resultados, en tu cuenta.</p>')
+      + `<details class="card"><summary>Añadir un valor a mano</summary><form id="flab">${c('nombre', 'Marcador', 'required maxlength="60" placeholder="Ej. Vitamina D"')}<div class="dos">${c('valor', 'Valor', 'required inputmode="decimal"')}${c('unidad', 'Unidad', 'maxlength="20" placeholder="ng/mL"')}</div><div class="dos">${c('min', 'Mínimo del rango', 'inputmode="decimal"')}${c('max', 'Máximo del rango', 'inputmode="decimal"')}</div>${c('fecha', 'Fecha', `type="date" required value="${hoy()}" max="${hoy()}"`)}<p class="err" role="alert"></p><button class="bt b">Guardar valor</button></form></details>`
+      + (inf.length || manual.length ? card(hd('list', 'Guardado'), `<div>${[...inf].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((x) => `<div class="li"><span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(x.nombre)}</strong><br><span class="sub">${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })} · ${x.n} valores</span></span><button class="tx-b" data-di="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">Borrar</button></div>`).join('')}${manual.map((x) => `<div class="li"><span><strong>${esc(x.nombre)}</strong><br><span class="sub">${fecha(x.fecha, { day: 'numeric', month: 'short', year: 'numeric' })} · a mano</span></span><button class="tx-b" data-dl="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">Borrar</button></div>`).join('')}</div>`) : '');
   },
   set() {
     const p = C.perfil, g = C.garmin || {}, w = reciente('weightKg'), fcG = g.maxHR, propia = !!g.clave;
@@ -225,7 +299,11 @@ function acceso() {
 /* ---------- acciones ---------- */
 app.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b) return; const s = b.dataset, err = $('.err', app);
-  if (s.v) { vista = s.v; detalle = null; pintar(); scrollTo(0, 0); }
+  if (s.v) { vista = s.v; detalle = null; lote = null; errLab = ''; if (s.act) abrir(s.act); else { pintar(); scrollTo(0, 0); } }
+  else if (s.l) { verLab = s.l; pintar(); }
+  else if ('cancela' in s) { lote = null; pintar(); scrollTo(0, 0); }
+  else if ('guardalote' in s) guardarLote(b);
+  else if (s.di) { const x = C.informes.find((q) => q.id === s.di); if (confirm(`¿Borrar «${x.nombre}» y sus ${x.n} valores?`)) guardar({ informes: C.informes.filter((q) => q.id !== s.di), labs: C.labs.filter((q) => q.informe !== s.di) }, 'Analítica borrada'); }
   else if (s.f) { filtro = s.f; cuantas = 5; pintar(); }
   else if ('mas' in s) { cuantas += 15; pintar(); }
   else if (s.act) abrir(s.act);
@@ -240,6 +318,25 @@ app.addEventListener('click', async (ev) => {
   else if ('quitar' in s) { if (!confirm('¿Quitar la clave de Garmin de Health Pro?')) return; const g = { ...C.garmin }; delete g.clave; delete g.vence; guardar({ garmin: g }, 'Clave quitada'); }
   else if (s.dl) { if (confirm('¿Borrar este valor?')) guardar({ labs: C.labs.filter((x) => x.id !== s.dl) }, 'Valor borrado'); }
 });
+app.addEventListener('change', (ev) => {
+  const t = ev.target, k = t.dataset;
+  if (t.id === 'fpdf' && t.files[0]) { errLab = ''; abrirPdf(t.files[0]); }
+  if (!lote?.valores) return;
+  if (t.id === 'lf') lote.fecha = t.value;
+  else if (k.si !== undefined) { lote.valores[k.si].si = t.checked; repinta(); }
+  else if (k.e !== undefined) { const x = lote.valores[k.e], v = nume(t.value); if (k.k === 'valor' && v === null) { t.value = String(x.valor).replace('.', ','); return aviso('El valor tiene que ser un número.'); } x[k.k] = v; x.duda = ''; x.abierto = true; repinta(); }
+});
+function repinta() { const y = scrollY; pintar(); scrollTo(0, y); }
+async function guardarLote(b) {
+  const f = $('#lf').value, sel = lote.valores.filter((x) => x.si), mal = sel.find((x) => x.min !== null && x.max !== null && x.min >= x.max);
+  if (!f || f > hoy()) { $('#lerr').textContent = 'Elige la fecha de la analítica.'; return $('#lf').focus(); }
+  if (mal) { $('#lerr').textContent = `${mal.nombre}: el mínimo tiene que ser menor que el máximo.`; return; }
+  if ((C.informes || []).some((x) => x.fecha === f && x.n === sel.length && x.nombre === lote.nombre) && !confirm('Parece que ya guardaste esta analítica. ¿Guardarla otra vez?')) return;
+  b.disabled = true;
+  const id = crypto.randomUUID(), nuevos = sel.map((x) => ({ id: crypto.randomUUID(), informe: id, nombre: x.nombre, grupo: x.grupo, valor: x.valor, ...(x.texto ? { texto: x.texto, ref: x.ref } : {}), ...(x.signo ? { signo: x.signo } : {}), unidad: x.unidad, min: x.min, max: x.max, fecha: f }));
+  const antes = lote; lote = null; verLab = 'todos';
+  if (await guardar({ informes: [...(C.informes || []), { id, nombre: antes.nombre.slice(0, 80), fecha: f, n: sel.length }], labs: [...(C.labs || []), ...nuevos] }, 'Analítica guardada')) scrollTo(0, 0); else { lote = antes; pintar(); }
+}
 async function guardar(cambio, texto) {
   try { await D.guardarCuenta(U.uid, cambio); Object.assign(C, cambio); pintar(); aviso(texto); return true; } catch (e) { aviso(D.textoError(e)); return false; }
 }
@@ -251,11 +348,12 @@ app.addEventListener('submit', async (ev) => {
     for (const i of f.querySelectorAll('[data-r]')) { const [a, z] = i.dataset.r.split(',').map(Number), n = nume(i.value); if (i.value.trim() && !(n >= a && n <= z)) return mal(`${$(`label[for=${i.id}]`).textContent}: escribe un valor entre ${a} y ${z}.`, i.name); if (i.value.trim()) v[i.name] = String(n).replace('.', ','); }
     v.nombre = v.nombre.trim(); guardar({ perfil: { ...C.perfil, ...v } }, 'Cambios guardados');
   }
+  if (f.id === 'fclv') return abrirPdf(lote.archivo, v.c);
   if (f.id === 'flab') { const n = nume(v.valor), a = nume(v.min), z = nume(v.max); if (n === null) return mal('El valor tiene que ser un número.', 'valor'); if (a === null && z === null) return mal('Escribe al menos un límite del rango.', 'min'); if (a !== null && z !== null && a >= z) return mal('El mínimo tiene que ser menor que el máximo.', 'min'); guardar({ labs: [...(C.labs || []), { id: crypto.randomUUID(), nombre: v.nombre.trim(), valor: n, unidad: v.unidad.trim(), min: a, max: z, fecha: v.fecha }] }, 'Valor guardado'); }
 });
 
 D.alCambiar(async (u) => {
-  U = u; C = null; dias = {}; acts = []; fallo = ''; detalle = null; vista = 'rec';
+  U = u; C = null; dias = {}; acts = []; fallo = ''; detalle = null; vista = 'hoy'; lote = null;
   if (!u) return acceso();
   app.innerHTML = '<p class="carga" role="status">Cargando tus datos…</p>';
   try {
@@ -263,7 +361,7 @@ D.alCambiar(async (u) => {
     const [c, m] = await Promise.all([D.leerCuenta(u.uid), D.leerMeses(u.uid, meses)]);
     if (U !== u) return;
     dias = m.dias; acts = actividades(m.actividades);
-    C = { garmin: {}, labs: [], ...c, perfil: { ...c?.perfil } };
+    C = { garmin: {}, labs: [], informes: [], ...c, perfil: { ...c?.perfil } };
     if (!c) await D.guardarCuenta(u.uid, { perfil: C.perfil });
     pintar();
     if (clave() && !(Date.now() - (C.garmin.ultima || 0) < 30 * 6e4)) { const p = sincronizar(true); pintar(); await p; }
@@ -271,5 +369,5 @@ D.alCambiar(async (u) => {
 });
 
 // Botón atrás de Android: devuelve true si la app ya lo ha gestionado.
-window.__atras = () => { if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista !== 'rec') { vista = 'rec'; pintar(); scrollTo(0, 0); return true; } return false; };
+window.__atras = () => { if (lote) { lote = null; pintar(); return true; } if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista !== 'hoy') { vista = 'hoy'; pintar(); scrollTo(0, 0); return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && U && C && clave() && Date.now() - (C.garmin.ultima || 0) > 30 * 6e4) sincronizar(true); });

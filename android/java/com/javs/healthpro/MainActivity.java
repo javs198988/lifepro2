@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -27,7 +28,9 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "localhost";
+    private static final int PDF = 1;
     private WebView web;
+    private ValueCallback<Uri[]> archivo;
     private final ExecutorService red = Executors.newFixedThreadPool(4);
 
     @Override protected void onCreate(Bundle estado) {
@@ -39,9 +42,8 @@ public final class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new Selector());
         web.setWebViewClient(new Cliente());
         web.addJavascriptInterface(new Puente(), "HealthProNative");
 
@@ -58,6 +60,24 @@ public final class MainActivity extends Activity {
         }
         setContentView(marco);
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    /** Botón «Adjuntar PDF»: abre el selector de archivos del sistema. La app solo ve el archivo elegido. */
+    private final class Selector extends WebChromeClient {
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> respuesta, FileChooserParams p) {
+            if (archivo != null) archivo.onReceiveValue(null);
+            archivo = respuesta;
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
+            try { startActivityForResult(i, PDF); return true; } catch (ActivityNotFoundException e) { archivo = null; return false; }
+        }
+    }
+
+    @Override protected void onActivityResult(int codigo, int resultado, Intent datos) {
+        super.onActivityResult(codigo, resultado, datos);
+        if (codigo != PDF || archivo == null) return;
+        Uri u = resultado == RESULT_OK && datos != null ? datos.getData() : null;
+        archivo.onReceiveValue(u == null ? null : new Uri[] {u});
+        archivo = null;
     }
 
     @Override public void onBackPressed() {
