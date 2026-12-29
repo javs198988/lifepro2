@@ -164,6 +164,35 @@ export function normalize({ summaries = [], sleeps = [], activities = [], hrv = 
   return { days, activities: acts };
 }
 
+/** Checks which training endpoints the personal API exposes: custom workouts and strength sets. */
+async function probe(garmin, apiKey, res) {
+  const out = { ok: true, probe: true, checkedAt: new Date().toISOString() };
+  const tryGet = async (path, q) => { try { return { ok: true, data: await garmin(path, q) }; } catch (e) { return { ok: false, error: String(e.message || e) }; } };
+  try { await getToken(apiKey); } catch (e) { return res.status(e.status || 500).json({ ok: false, error: e.message }); }
+  const w = await tryGet('/workout-service/workouts', { start: 0, limit: 50 });
+  const list = w.ok && Array.isArray(w.data) ? w.data : [];
+  out.workouts = { ok: w.ok, error: w.error || null, count: list.length,
+    items: list.slice(0, 15).map((x) => ({ id: x.workoutId, name: x.workoutName, sport: x.sportType?.sportTypeKey || null, updated: x.updatedDate || x.createdDate || null })) };
+  if (list[0]?.workoutId) {
+    const d = await tryGet(`/workout-service/workout/${list[0].workoutId}`);
+    const steps = [];
+    const walk = (arr) => (arr || []).forEach((st) => { if (st.workoutSteps) walk(st.workoutSteps); else steps.push({ cat: st.category || null, ex: st.exerciseName || null, type: st.stepType?.stepTypeKey || null, end: st.endCondition?.conditionTypeKey || null, val: st.endConditionValue ?? null, weight: st.weightValue ?? null }); });
+    if (d.ok) (d.data?.workoutSegments || []).forEach((sg) => walk(sg.workoutSteps));
+    out.workoutDetail = { ok: d.ok, error: d.error || null, name: d.data?.workoutName || null, steps: steps.slice(0, 20) };
+  }
+  const to = new Date().toISOString().slice(0, 10), from = new Date(Date.now() - 27 * 864e5).toISOString().slice(0, 10);
+  const acts = await tryGet('/activitylist-service/activities/search/activities', { startDate: from, endDate: to, start: 0, limit: 100 });
+  const strength = (acts.ok && Array.isArray(acts.data) ? acts.data : []).filter((a) => activityKind(typeof a.activityType === 'object' ? a.activityType?.typeKey : a.activityType) === 'strength');
+  out.strength = { found: strength.length, last: strength[0] ? { id: strength[0].activityId, name: strength[0].activityName, date: (strength[0].startTimeLocal || '').slice(0, 10) } : null };
+  if (strength[0]?.activityId) {
+    const e = await tryGet(`/activity-service/activity/${strength[0].activityId}/exerciseSets`);
+    const sets = e.ok ? (e.data?.exerciseSets || []) : [];
+    out.exerciseSets = { ok: e.ok, error: e.error || null, count: sets.length,
+      sample: sets.filter((x) => x.setType === 'ACTIVE').slice(0, 12).map((x) => ({ cat: x.exercises?.[0]?.category || null, ex: x.exercises?.[0]?.name || null, reps: x.repetitionCount ?? null, kg: typeof x.weight === 'number' ? Math.round(x.weight / 100) / 10 : null, sec: x.duration ? Math.round(x.duration) : null })) };
+  }
+  return res.status(200).json(out);
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'GET only.' });
@@ -172,6 +201,7 @@ export default async function handler(req, res) {
   if (!user) return res.status(401).json({ ok: false, error: 'Sign in to Life pro first.' });
   const apiKey = String(req.headers['x-garmin-key'] || process.env.GARMIN_API_KEY || '').trim();
   if (!apiKey) return res.status(400).json({ ok: false, error: 'Missing Garmin key.' });
+  if ((req.query || {}).probe === '1') return probe(client(apiKey), apiKey, res);
   const { from, to } = req.query || {};
   if (!isoDate.test(from || '') || !isoDate.test(to || '') || dayDiff(from, to) < 0 || dayDiff(from, to) >= MAX_DAYS) {
     return res.status(400).json({ ok: false, error: `Use from and to (YYYY-MM-DD), at most ${MAX_DAYS} days.` });
