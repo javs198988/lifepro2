@@ -672,7 +672,24 @@ function DEFSUPP(){return[{id:'s_vd',n:'Vitamina D',sl:'m',c:'#fbbf24'},{id:'s_k
 function migrate(){setTZ(S.tz);if(!Array.isArray(S.supp))S.supp=DEFSUPP();if(!S.suppLog)S.suppLog={};if(S.fin&&S.fin.months&&!S.fin.otrAccV){S.fin.otrAccV=1;Object.values(S.fin.months).forEach(M=>{if(M.acc)M.acc=M.acc.filter(a=>a.n!=='Otros')})}if(!S.todoV2){S.todoV2=1;const T0=today();(S.todos||[]).filter(x=>!x.d).forEach(x=>S.ev.push({id:x.id,t:x.t,date:T0,time:null,dur:60,dn:{},cat:x.cat||null,sub:x.sub||''}));S.todos=(S.todos||[]).filter(x=>x.d)}if(!S.habV2){S.habV2=1;(S.habits||[]).forEach(h=>{if(/leer antes de dormir|read before bed/i.test(h.n||'')){h.n=LANG==='es'?'Leer 5 páginas':'Read 5 pages';h.auto={type:'pages',val:5}}})}if(S.pw)delete S.pw.move;if(!S.pwV2){S.pwV2=1;if(S.pw){S.pw.tasks=PW.tasks;S.pw.habits=PW.habits;S.pw.supp=PW.supp;delete S.pw.top3}}if(S.theme&&S.theme!==THEME)applyTheme(S.theme);if(!Array.isArray(S.cats))S.cats=DEFCATS();if(!Array.isArray(S.metas))S.metas=DEFMETAS();if(!S.metasV2){S.metasV2=1;NEWMETAS().forEach(n=>{if(!S.metas.some(x=>x.id===n.id))S.metas.push(n)})}if(!S.income)S.income={};if(!S.booksDone)S.booksDone=[];if(!S.gal)S.gal={};if(!S.yt)S.yt={subs:616,date:'2026-12-17',base:616,hist:[{d:'2026-12-17',s:616}]};if(!S.autoMig){S.autoMig=1;(S.habits||[]).forEach(x=>{if(!x.auto&&/^(move|moverme)\b.*30/i.test(x.n))x.auto={type:'intensity',val:30}})}if(!S.gd)S.gd={};if(!S.gact)S.gact=[];}
 migrate();
 let docRef=null,dbOk=false,saveT=null,sync=FB?'Saved in this browser · sign in to sync':'Saved in this browser';
+// ---- per-item change stamps so devices merge instead of overwriting each other ----
+const MCOLL=['ev','habits','notes','todos'];let mHash={};
+const mKey=o=>{const{u,...x}=o;return JSON.stringify(x)};
+function mSnap(){mHash={};MCOLL.forEach(c=>(S[c]||[]).forEach(o=>{if(o&&o.id!=null)mHash[c+':'+o.id]=mKey(o)}))}
+function mStamp(){const now=Date.now(),seen={};S.del=S.del||{};
+ MCOLL.forEach(c=>(S[c]||[]).forEach(o=>{if(!o||o.id==null)return;const k=c+':'+o.id,h=mKey(o);seen[k]=1;if(mHash[k]!==h){o.u=now;mHash[k]=h}}));
+ Object.keys(mHash).forEach(k=>{if(!seen[k]){S.del[k]=now;delete mHash[k]}});
+ const cut=now-90*864e5;Object.keys(S.del).forEach(k=>{if(S.del[k]<cut)delete S.del[k]})}
+function mMerge(a,b){if(!a)return b;if(!b)return a;const newer=(a.ts||0)>=(b.ts||0)?a:b,older=newer===a?b:a,out=JSON.parse(JSON.stringify(newer)),del=Object.assign({},older.del||{});
+ Object.entries(newer.del||{}).forEach(([k,v])=>{if(!(del[k]>=v))del[k]=v});out.del=del;
+ MCOLL.forEach(c=>{const A=newer[c]||[],B=older[c]||[],map=new Map();A.forEach(o=>o&&o.id!=null&&map.set(String(o.id),o));
+  B.forEach(o=>{if(!o||o.id==null)return;const id=String(o.id),x=map.get(id);if(!x){if(!(del[c+':'+id]>=(o.u||0)))map.set(id,o)}else if((o.u||0)>(x.u||0))map.set(id,o)});
+  const ord=[...A.map(o=>String(o&&o.id)),...B.map(o=>String(o&&o.id))].filter((v,i,arr)=>map.has(v)&&arr.indexOf(v)===i);
+  out[c]=JSON.parse(JSON.stringify(ord.map(id=>map.get(id)).filter(o=>!(del[c+':'+o.id]>(o.u||0)))))});
+ out.ts=Math.max(a.ts||0,b.ts||0);return out}
+const mSame=(x,y)=>MCOLL.every(c=>JSON.stringify(x[c]||[])===JSON.stringify(y[c]||[]));
 function save(){
+ mStamp();
  S.ts=Date.now();
  if(!LK)return;
  try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
@@ -680,9 +697,9 @@ function save(){
  if(dbOk){clearTimeout(saveT);saveT=setTimeout(()=>{docRef.set(JSON.parse(JSON.stringify(S))).then(()=>setSync('Saved to your Claude account')).catch(()=>setSync('Saved in this browser only'))},700)}
 }
 function setSync(t){sync=t;const e=$('#sync');if(e)e.textContent=t}
-window.LP={get:()=>S,
- load(r){if(!r||r.v!==1)return;window.__cloudReady=true;S=JSON.parse(JSON.stringify(r));migrate();try{LK&&localStorage.setItem(LK,JSON.stringify(S))}catch(e){}const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA/.test(a.tagName))&&!document.querySelector('.ov'))render()},
- setUser(uid){LK=uid?'lifepro2.v1.'+uid:null;S=(LK&&loadLocal(LK))||blank();if(!S.lang)S.lang=LANG;migrate();document.body.classList.toggle('locked',!uid);if(uid){render();gAuto()}},
+window.LP={get:()=>S,merge:mMerge,same:mSame,
+ load(r){if(!r||r.v!==1)return;window.__cloudReady=true;S=JSON.parse(JSON.stringify(r));migrate();mSnap();try{LK&&localStorage.setItem(LK,JSON.stringify(S))}catch(e){}const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA/.test(a.tagName))&&!document.querySelector('.ov'))render()},
+ setUser(uid){LK=uid?'lifepro2.v1.'+uid:null;S=(LK&&loadLocal(LK))||blank();if(!S.lang)S.lang=LANG;migrate();mSnap();document.body.classList.toggle('locked',!uid);if(uid){render();gAuto()}},
  setSync,push:null,idToken:null,user:null,signOut:null,T};
 
 /* ---------- logic ---------- */
@@ -747,7 +764,7 @@ function suppCard(T0){
 const shortDet=t=>String(t).replace(/\d{1,3}(?:[.,\u202f\u00a0]\d{3})+/g,m=>{const v=+m.replace(/\D/g,'');return (Math.round(v/100)/10).toString().replace('.',LANG==='es'?',':'.')+'k'}).replace(/ ?min$/,'');
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(view==='me')render()});window.addEventListener('appinstalled',()=>{instEv=null;if(view==='me')render()});
 if('serviceWorker' in navigator&&FB&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const BUILD='2026-12-29 09:38';
+const BUILD='2026-12-29 09:41';
 const TZLIST=[["Argentina", [["Buenos Aires", "America/Argentina/Buenos_Aires"]]], ["Bolivia", [["La Paz", "America/La_Paz"]]], ["Brasil", [["São Paulo", "America/Sao_Paulo"], ["Manaos", "America/Manaus"]]], ["Canadá", [["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"]]], ["Chile", [["Santiago", "America/Santiago"]]], ["Colombia", [["Bogotá", "America/Bogota"]]], ["Costa Rica", [["San José", "America/Costa_Rica"]]], ["Cuba", [["La Habana", "America/Havana"]]], ["Ecuador", [["Guayaquil / Quito", "America/Guayaquil"], ["Galápagos", "Pacific/Galapagos"]]], ["El Salvador", [["San Salvador", "America/El_Salvador"]]], ["España", [["Madrid", "Europe/Madrid"], ["Canarias", "Atlantic/Canary"]]], ["Estados Unidos", [["Nueva York (Este)", "America/New_York"], ["Chicago (Centro)", "America/Chicago"], ["Denver (Montaña)", "America/Denver"], ["Los Ángeles (Pacífico)", "America/Los_Angeles"], ["Miami", "America/New_York"]]], ["Guatemala", [["Guatemala", "America/Guatemala"]]], ["Honduras", [["Tegucigalpa", "America/Tegucigalpa"]]], ["México", [["Ciudad de México", "America/Mexico_City"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"]]], ["Nicaragua", [["Managua", "America/Managua"]]], ["Panamá", [["Panamá", "America/Panama"]]], ["Paraguay", [["Asunción", "America/Asuncion"]]], ["Perú", [["Lima", "America/Lima"]]], ["Puerto Rico", [["San Juan", "America/Puerto_Rico"]]], ["República Dominicana", [["Santo Domingo", "America/Santo_Domingo"]]], ["Uruguay", [["Montevideo", "America/Montevideo"]]], ["Venezuela", [["Caracas", "America/Caracas"]]], ["Alemania", [["Berlín", "Europe/Berlin"]]], ["Francia", [["París", "Europe/Paris"]]], ["Italia", [["Roma", "Europe/Rome"]]], ["Portugal", [["Lisboa", "Europe/Lisbon"]]], ["Reino Unido", [["Londres", "Europe/London"]]], ["Suiza", [["Zúrich", "Europe/Zurich"]]], ["Emiratos Árabes", [["Dubái", "Asia/Dubai"]]], ["Japón", [["Tokio", "Asia/Tokyo"]]], ["Australia", [["Sídney", "Australia/Sydney"]]]];
 function tzOff(z){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName');return (p&&p.value||'GMT').replace('GMT','UTC')}catch(e){return''}}
 function tzName(z){for(const[c,l]of TZLIST)for(const[n,id]of l)if(id===z)return c+' · '+n;return z}
@@ -1964,7 +1981,7 @@ if(cfg&&cfg.apiKey&&!/PASTE/.test(cfg.apiKey)){
   const V='10.12.2',B=`https://www.gstatic.com/firebasejs/${V}/`;
   mods=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(B+f)));
  }catch(e){document.body.classList.remove('boot');document.getElementById('lerr').textContent='Could not load Firebase. Check your connection and reload.';throw e}
- const [{initializeApp},{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,setPersistence,browserLocalPersistence},{getFirestore,doc,onSnapshot,setDoc}]=mods;
+ const [{initializeApp},{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,setPersistence,browserLocalPersistence},{getFirestore,doc,onSnapshot,setDoc,runTransaction}]=mods;
  const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),btn=document.getElementById('auth');
  setPersistence(auth,browserLocalPersistence).catch(()=>{});
  /* ----- login form ----- */
@@ -1987,12 +2004,12 @@ if(cfg&&cfg.apiKey&&!/PASTE/.test(cfg.apiKey)){
  LP.idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.resolve(null);
  /* ----- sync ----- */
  let ref=null,unsub=null,t=null,first=true;
- LP.push=()=>{if(!ref)return;clearTimeout(t);t=setTimeout(()=>{setDoc(ref,JSON.parse(JSON.stringify(LP.get()))).then(()=>LP.setSync('Synced with Firebase')).catch(e=>LP.setSync('Firebase error: '+(e.code||e.message)))},700)};
+ LP.push=()=>{if(!ref)return;clearTimeout(t);t=setTimeout(()=>{const R=ref;runTransaction(db,async tx=>{const sn=await tx.get(R),rem=sn.exists()?sn.data():null,loc=JSON.parse(JSON.stringify(LP.get()));const m=rem&&rem.v===1?LP.merge(rem,loc):loc;m.ts=Math.max(Date.now(),(rem&&rem.ts||0)+1,loc.ts||0);tx.set(R,JSON.parse(JSON.stringify(m)));return m}).then(m=>{if(!LP.same(m,LP.get()))LP.load(m);else LP.get().ts=m.ts;LP.setSync('Synced with Firebase')}).catch(e=>{setDoc(R,JSON.parse(JSON.stringify(LP.get()))).then(()=>LP.setSync('Synced with Firebase')).catch(e2=>LP.setSync('Firebase error: '+(e2.code||e2.message)))})},700)};
  onAuthStateChanged(auth,u=>{document.body.classList.remove('boot');show(u);if(unsub){unsub();unsub=null}ref=null;first=true;LP.user=u?{email:u.email,name:u.displayName}:null;
   if(!u){LP.setUser(null);setTimeout(()=>(em.value?pw:em).focus(),50);return}
   LP.setUser(u.uid);ref=doc(db,'lifepro2',u.uid);LP.setSync('Connecting to Firebase…');
   unsub=onSnapshot(ref,s=>{if(s.metadata.hasPendingWrites)return;const r=s.exists()?s.data():null,loc=LP.get();
-   if(r&&(r.ts||0)>(loc.ts||0))LP.load(r);
+   if(r&&(r.ts||0)>(loc.ts||0)){const m=LP.merge(r,loc);LP.load(m);if(!LP.same(m,r))LP.push()}
    else if(first&&(!r||(loc.ts||0)>(r.ts||0)))LP.push();
    first=false;LP.setSync('Synced with Firebase')},e=>LP.setSync('Firebase error: '+(e.code||e.message)));
  });
