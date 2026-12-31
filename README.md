@@ -17,6 +17,8 @@ Es un proyecto independiente. Esta rama no comparte código ni historial con `ma
 | `scripts/` | Empaquetado, compilación y firma |
 | `test/` | Pruebas |
 
+La figura (`web/cuerpo.webp`) sale de la malla de MakeHuman, publicada como CC0. La letra es Urbanist, con licencia OFL.
+
 ## Regla de Firestore
 
 ```

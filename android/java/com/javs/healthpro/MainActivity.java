@@ -36,7 +36,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle estado) {
         super.onCreate(estado);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(11, 10, 10));
+        web.setBackgroundColor(Color.rgb(4, 11, 19));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new Puente(), "HealthProNative");
 
         FrameLayout marco = new FrameLayout(this);
-        marco.setBackgroundColor(Color.rgb(11, 10, 10));
+        marco.setBackgroundColor(Color.rgb(4, 11, 19));
         marco.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (Build.VERSION.SDK_INT >= 30) { // Android 15 dibuja detrás de las barras y del teclado
             getWindow().setDecorFitsSystemWindows(false);
@@ -97,7 +97,7 @@ public final class MainActivity extends Activity {
             if (!HOST.equals(u.getHost())) return null;
             String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
             try {
-                return new WebResourceResponse(tipo(p), p.endsWith(".woff2") ? null : "utf-8", getAssets().open("www" + p));
+                return new WebResourceResponse(tipo(p), p.endsWith(".woff2") || p.endsWith(".webp") ? null : "utf-8", getAssets().open("www" + p));
             } catch (IOException e) {
                 return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
             }
@@ -117,6 +117,7 @@ public final class MainActivity extends Activity {
             if (p.endsWith(".js")) return "text/javascript";
             if (p.endsWith(".css")) return "text/css";
             if (p.endsWith(".svg")) return "image/svg+xml";
+            if (p.endsWith(".webp")) return "image/webp";
             if (p.endsWith(".woff2")) return "font/woff2";
             return "application/octet-stream";
         }

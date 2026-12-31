@@ -1,7 +1,7 @@
 {
   "name": "health-pro",
   "private": true,
-  "version": "1.1.2",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "web": "node scripts/web.mjs",
@@ -9,9 +9,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@fontsource/anton": "^5.1.0",
-    "@fontsource/inter": "^5.1.0",
-    "@fontsource/jetbrains-mono": "^5.1.0",
+    "@fontsource/urbanist": "^5.3.1",
     "firebase": "10.12.2",
     "pdfjs-dist": "^4.10.38"
   },
