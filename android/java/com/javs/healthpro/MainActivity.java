@@ -31,7 +31,7 @@ public final class MainActivity extends Activity {
     private static final int PDF = 1;
     private WebView web;
     private ValueCallback<Uri[]> archivo;
-    private final ExecutorService red = Executors.newFixedThreadPool(4);
+    private final ExecutorService red = Executors.newFixedThreadPool(4), mapa = Executors.newFixedThreadPool(4);
 
     @Override protected void onCreate(Bundle estado) {
         super.onCreate(estado);
@@ -59,6 +59,7 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(marco);
+        mapa.execute(() -> Mapa.limpiar(new java.io.File(getCacheDir(), "mapa")));
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
@@ -93,6 +94,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         red.shutdownNow();
+        mapa.shutdownNow();
         web.destroy();
         super.onDestroy();
     }
@@ -103,6 +105,8 @@ public final class MainActivity extends Activity {
             Uri u = r.getUrl();
             if (!HOST.equals(u.getHost())) return null;
             String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+            String m = Mapa.nombre(p);
+            if (m != null) return imagen(m);
             try {
                 return new WebResourceResponse(tipo(p), p.endsWith(".woff2") || p.endsWith(".webp") ? null : "utf-8", getAssets().open("www" + p));
             } catch (IOException e) {
@@ -117,6 +121,28 @@ public final class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { /* sin navegador */ }
             }
             return true;
+        }
+
+        /** La descarga va en paralelo: esta función no puede esperar a la red. */
+        private WebResourceResponse imagen(String n) {
+            java.io.File d = new java.io.File(getCacheDir(), "mapa");
+            java.util.concurrent.Future<byte[]> f = mapa.submit(() -> Mapa.pedir(Mapa.BASE, d, n, version()));
+            WebResourceResponse r = new WebResourceResponse("image/png", null, new java.io.InputStream() {
+                private java.io.InputStream i;
+                private java.io.InputStream ya() throws IOException {
+                    if (i == null) try { i = new ByteArrayInputStream(f.get()); } catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.CancellationException e) { throw new IOException(e); }
+                    return i;
+                }
+                @Override public int read() throws IOException { return ya().read(); }
+                @Override public int read(byte[] b, int o, int l) throws IOException { return ya().read(b, o, l); }
+                @Override public int available() { return 1; }
+            });
+            r.setResponseHeaders(java.util.Collections.singletonMap("Cache-Control", "max-age=86400"));
+            return r;
+        }
+
+        private String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return "1"; }
         }
 
         private String tipo(String p) {

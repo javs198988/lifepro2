@@ -1,5 +1,7 @@
 // Habla con la API personal de Garmin (solo lectura) desde el propio móvil, sin servidor intermedio.
 // Un navegador no puede hacerlo por CORS: la petición la hace la parte nativa (HealthProNative).
+import { comprime, reparte } from './ruta.js';
+
 const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const get = (o, ...k) => k.reduce((v, key) => (v && typeof v === 'object' ? v[key] : undefined), o);
@@ -168,7 +170,7 @@ export async function unzipFit(zip) {
   throw new Error('Sin archivo FIT');
 }
 
-/** Lector FIT mínimo: solo registros (pulso) y vueltas. */
+/** Lector FIT mínimo: solo registros (pulso y GPS) y vueltas. */
 export function readFit(b) {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const defs = {}, records = [], laps = [];
@@ -205,7 +207,11 @@ export function readFit(b) {
     const s = pts.slice(Math.floor(i), Math.max(Math.floor(i) + 1, Math.floor(i + step)));
     hr.push({ t: s[0][0], v: Math.round(s.reduce((a, x) => a + x[1], 0) / s.length) });
   }
-  return { hr, laps: laps.map((l) => ({ km: l[9] ? l[9] / 1e5 : null, sec: l[8] ? l[8] / 1000 : null, avgHR: l[15] ?? null })) };
+  // GPS en semicírculos con signo; 0x7FFFFFFF es «sin señal». Sin distancia en el archivo no hay ritmo que pintar.
+  const gr = (x) => ((x | 0) * 180) / 2 ** 31, G = [];
+  for (const r of records) { if (typeof r[0] !== 'number' || typeof r[1] !== 'number' || r[0] === 0x7fffffff || r[1] === 0x7fffffff || typeof r[5] !== 'number') continue; const la = gr(r[0]), lo = gr(r[1]); if (Math.abs(la) <= 85 && (la || lo)) G.push([la, lo, r[253] - t0, r[5] / 100]); }
+  const ruta = G.length > 9 && G.at(-1)[3] - G[0][3] > 50 ? comprime(reparte(G)) : '';
+  return { hr, ruta, laps: laps.map((l) => ({ km: l[9] ? l[9] / 1e5 : null, sec: l[8] ? l[8] / 1000 : null, avgHR: l[15] ?? null })) };
 }
 
 /* ---------- conexión ---------- */

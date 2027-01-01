@@ -3,6 +3,7 @@ import { leerFilas, estado, escrito, marcador, clave as claveLab, GRUPOS } from 
 import { leerDias, leerActividad } from './garmin.js';
 import { sueno, recuperacion, esfuerzo, carga, aNota, rango, baseline, addDays } from './notas.js';
 import { crearGym } from './gym.js';
+import { expande, mapa, LEYENDA } from './ruta.js';
 import { physiologicalAge, inputsFromHistory, vo2Median, zonesToMinutes } from './edad-fisiologica.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
@@ -18,7 +19,7 @@ const nume = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); r
 const aviso = (t) => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3500); };
 
 /* ---------- piezas ---------- */
-const P = { comp: '<path d="M12 14V4M8 7.5L12 4l4 3.5M6 11H5v9h14v-9h-1"/>', plus: '<path d="M12 5v14M5 12h14"/>', hecho: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', menos: '<path d="M5 12h14"/>', sube: '<path d="M12 19V6M6 11l6-6 6 6"/>', baja: '<path d="M12 5v13M6 13l6 6 6-6"/>', lapiz: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', casa: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', pdf: '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>', rec: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<circle cx="12" cy="5" r="2.2"/><path d="M6 9l6 1 6-1M12 10v5M12 15l-3 6M12 15l3 6"/>', ir: '<path d="M8 16l8-8M9 8h7v7"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
+const P = { amp: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', cen: '<circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>', comp: '<path d="M12 14V4M8 7.5L12 4l4 3.5M6 11H5v9h14v-9h-1"/>', plus: '<path d="M12 5v14M5 12h14"/>', hecho: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', menos: '<path d="M5 12h14"/>', sube: '<path d="M12 19V6M6 11l6-6 6 6"/>', baja: '<path d="M12 5v13M6 13l6 6 6-6"/>', lapiz: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', casa: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', pdf: '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>', rec: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<circle cx="12" cy="5" r="2.2"/><path d="M6 9l6 1 6-1M12 10v5M12 15l-3 6M12 15l3 6"/>', ir: '<path d="M8 16l8-8M9 8h7v7"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
 const ic = (n, s = 15) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const hd = (i, t, r = '') => `<div class="hd"><h2>${t}</h2><span>${esc(r)}</span></div>`;
 const card = (...x) => `<section class="card">${x.join('')}</section>`;
@@ -310,14 +311,32 @@ function verDetalle() {
   if (F?.hr?.length > 2) { const v = F.hr.map((q) => q.v), lo = Math.min(...v) - 6, hi = Math.max(...v) + 4, t = F.hr.at(-1).t || 1, l = F.hr.map((q, i) => `${i ? 'L' : 'M'}${((q.t / t) * 322 + 2).toFixed(1)} ${(90 - ((q.v - lo) / (hi - lo)) * 84).toFixed(1)}`).join(''); hr = `<svg viewBox="0 0 326 94" width="100%" role="img" aria-label="Pulso durante la actividad"><defs><linearGradient id="gp" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffb26b" stop-opacity=".34"/><stop offset="1" stop-color="#ffb26b" stop-opacity="0"/></linearGradient></defs><path d="${l}L324 93 L2 93z" fill="url(#gp)"/><path d="${l}" fill="none" stroke="#ffb26b" stroke-width="2.2" stroke-linejoin="round"/></svg><div style="display:flex;justify-content:space-between" class="sub"><span>0 min</span><span>${hm(t / 60)}</span></div>`; }
   const zm = Math.max(1, ...(a.zones || [0])), zs = a.zones ? a.zones.map((m, i) => `<div class="fila"><span>Zona ${i + 1}</span><span class="pista"><i style="width:${(m / zm) * 100}%;background:${['#62e3ea', '#ffe0b0', '#ffc083', '#ff9f6b', '#ff7a6b'][i]}"></i></span><b>${hm(m)}</b></div>`).reverse().join('') : '';
   const vu = (F?.laps || []).filter((l) => l.km > 0.05 && l.sec), pr = vu.map((l) => l.sec / 60 / l.km), pm = Math.min(...pr), px = Math.max(...pr);
+  const P = F?.ruta && km ? ruta(F) : null, rit = (v) => (v > 0.4 ? `${ritmo(1000 / v / 60)} /km` : '–');
+  const mp = P ? `<section class="card mapa"><div class="hd"><h2>Ruta</h2><span>color según el ritmo</span></div><div class="marco"><div id="mp"></div><button class="amp" data-mapa aria-label="Ver la ruta en pantalla completa">${ic('amp', 18)}</button>${OSM}</div><div class="ritl"><span id="rl"></span><i style="background:${LEYENDA}"></i><span id="rr"></span></div></section>`
+    : a.kind === 'run' && (detalle.carga || F) ? card(hd('', 'Ruta', ''), `<p class="sub">${detalle.carga ? 'Cargando la ruta…' : F.ruta === '' ? 'Esta carrera no tiene GPS.' : 'No se pudo leer la ruta. Vuelve a abrir la actividad con conexión.'}</p>`) : '';
+  detalle.rit = rit;
   return `<p class="gran" ${km ? '' : 'style="font-size:76px"'}>${km ? `${f1(a.distanceKm)}<small>km</small>` : hm(min)}</p>${st.length ? `<div class="dat">${st.join('')}</div>` : ''}`
-    + (hr || zs || detalle.carga ? card(hd('heart', 'Pulso', a.maxHR ? `máx. ${f0(a.maxHR)} ppm` : ''), hr || (detalle.carga ? '<p class="sub">Cargando la curva…</p>' : `<p class="sub">${esc(detalle.error || 'Garmin no tiene la curva de esta actividad.')}</p>`), zs && `<div style="display:grid;gap:8px">${zs}</div>`) : '')
+    + mp + (hr || zs || detalle.carga ? card(hd('heart', 'Pulso', a.maxHR ? `máx. ${f0(a.maxHR)} ppm` : ''), hr || (detalle.carga ? '<p class="sub">Cargando la curva…</p>' : `<p class="sub">${esc(detalle.error || 'Garmin no tiene la curva de esta actividad.')}</p>`), zs && `<div style="display:grid;gap:8px">${zs}</div>`) : '')
     + (a.kind === 'run' && vu.length > 1 ? card(hd('trend', 'Vueltas', 'ritmo por km'), `<div style="display:grid;gap:8px">${vu.map((l, i) => `<div class="fila"><span>${i + 1} · ${f1(l.km)} km</span><span class="pista"><i style="background:var(--a2);width:${px > pm ? 45 + ((px - pr[i]) / (px - pm)) * 55 : 100}%"></i></span><b>${ritmo(pr[i])}</b></div>`).join('')}</div>`) : '')
     + (a.sets?.length ? card(hd('strength', 'Ejercicios', `${a.sets.length}`), `<div>${a.sets.map((s) => `<div class="li"><span><strong>${esc(EJ[s.name] || EJ[s.cat] || ejercicio(s.name))}</strong><br><span class="sub">${s.sets ? `${s.sets} ${s.sets === 1 ? 'serie' : 'series'}` : ''}${s.reps ? `, ${s.reps} repeticiones` : ''}</span></span><span class="n" style="font-size:22px">${s.maxKg ? `${f1(s.maxKg)} <small>kg</small>` : ''}</span></div>`).join('')}</div>`) : '');
 }
+const OSM = '<a class="osm" href="https://www.openstreetmap.org/copyright">© colaboradores de OpenStreetMap</a>';
+const ruta = (F) => (F.P ??= expande(F.ruta));
+let chico = null, grande = null;
+function ponMapa() { // tras cada dibujo de la pantalla
+  chico?.fin(); chico = null; const e = $('#mp'); if (!e) return;
+  chico = mapa(e, ruta(detalle.fit)); $('#rl').textContent = detalle.rit(chico.R.lo); $('#rr').textContent = detalle.rit(chico.R.hi);
+}
+function abreMapa() {
+  const e = document.createElement('div'); e.id = 'mapag'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Mapa de la ruta');
+  e.innerHTML = `<div class="lien"></div><button class="red" data-c="x" aria-label="Cerrar el mapa">${ic('back', 20)}</button><div class="bz"><button class="red" data-c="1" aria-label="Acercar">${ic('plus', 20)}</button><button class="red" data-c="-1" aria-label="Alejar">${ic('menos', 20)}</button><button class="red" data-c="0" aria-label="Centrar la ruta">${ic('cen', 20)}</button></div><div class="ritl"><span>${detalle.rit(chico.R.lo)}</span><i style="background:${LEYENDA}"></i><span>${detalle.rit(chico.R.hi)}</span></div>${OSM}`;
+  document.body.append(e); document.body.style.overflow = 'hidden'; grande = { e, m: mapa(e.firstChild, ruta(detalle.fit), true) }; $('[data-c=x]', e).focus();
+  e.addEventListener('click', (ev) => { const c = ev.target.closest('[data-c]')?.dataset.c; if (c === 'x') cierraMapa(); else if (c === '0') grande.m.centra(); else if (c) grande.m.zoom(+c); });
+}
+function cierraMapa() { if (!grande) return false; grande.m.fin(); grande.e.remove(); grande = null; document.body.style.overflow = ''; $('[data-mapa]')?.focus(); return true; }
 async function abrir(id) {
   const uid = U.uid, yo = (detalle = { id, carga: true }); pintar(); scrollTo(0, 0);
-  try { let f = await D.leerDetalle(uid, id).catch(() => null); if (!f && clave()) { const r = await leerActividad(clave(), id); f = { hr: r.hr, laps: r.laps }; D.guardarDetalle(uid, id, f).catch(() => {}); } yo.fit = f; } catch (e) { yo.error = 'No se pudo leer la curva: ' + D.textoError(e); }
+  try { let f = await D.leerDetalle(uid, id).catch(() => null); yo.fit = f; if ((!f || f.ruta === undefined) && clave()) { if (f && detalle === yo && vista === 'esf') pintar(); const r = await leerActividad(clave(), id); f = { hr: r.hr, laps: r.laps, ruta: r.ruta }; D.guardarDetalle(uid, id, f).catch(() => {}); } yo.fit = f; } catch (e) { yo.error = 'No se pudo leer la curva: ' + D.textoError(e); }
   yo.carga = false; if (detalle === yo && vista === 'esf') pintar();
 }
 
@@ -335,7 +354,7 @@ function pintar() {
   app.innerHTML = (a ? `<header><button class="red" data-volver aria-label="Volver a actividades">${ic('back', 20)}</button><div class="tit"><strong>${NOMBRE[a.kind]}</strong><span>${dia(a.date).replace(/^./, (c) => c.toUpperCase())}, ${esc(a.time)}${a.name ? ` · ${esc(a.name)}` : ''}</span></div><div class="cen" style="line-height:1.1"><span class="n" style="font-size:33px;color:${mix(RAMP.esf[0], nota)}">${nota}</span><br><small class="sub">esfuerzo</small></div></header>`
     : gc ? `<header><button class="red" data-g="atras" aria-label="Volver">${ic('back', 20)}</button><div class="tit"><strong>${gc.t}</strong><span>${gc.s}</span></div>${gc.der}</header>`
     : `<header>${LOGO}<div class="tit"><strong>${tit}</strong><span>${esc(cabecera)}</span></div><button class="red" data-v="set" aria-label="Configuración" ${vista === 'set' ? 'aria-current="page"' : ''}>${n ? esc(n[0].toUpperCase()) : ic('set', 20)}</button></header>`)
-    + `${fallo && vista !== 'set' ? card(`<p class="err">${esc(fallo)}</p>`) : ''}${cuerpo}${gc && G.p !== 'res' ? '' : `<div class="velo"></div><nav aria-label="Vistas">${TABS.map(([k, t, i]) => `<button data-v="${k}" aria-label="${t}" ${k === vista ? 'aria-current="page"' : ''}>${ic(i, 22)}</button>`).join('')}</nav>`}`; G.tras();
+    + `${fallo && vista !== 'set' ? card(`<p class="err">${esc(fallo)}</p>`) : ''}${cuerpo}${gc && G.p !== 'res' ? '' : `<div class="velo"></div><nav aria-label="Vistas">${TABS.map(([k, t, i]) => `<button data-v="${k}" aria-label="${t}" ${k === vista ? 'aria-current="page"' : ''}>${ic(i, 22)}</button>`).join('')}</nav>`}`; G.tras(); ponMapa();
 }
 function acceso() {
   app.innerHTML = `<div class="acceso">${CUERPO}<div>${LOGO}<h1>Health Pro</h1><p class="sub" style="font-size:16px">Tu salud, con los datos de tu Garmin.</p></div><div class="f"><form id="flog"><div class="campo"><label for="mail">Correo</label><input id="mail" name="mail" type="email" autocomplete="username" required></div><div class="campo"><label for="pw">Contraseña</label><input id="pw" name="pw" type="password" autocomplete="current-password" required></div><p class="err" role="alert"></p><button class="bt p">Entrar</button></form><button class="tx-b" data-olvide>Olvidé mi contraseña</button></div></div>`;
@@ -357,6 +376,7 @@ app.addEventListener('click', async (ev) => {
   else if (s.f) { filtro = s.f; cuantas = 5; pintar(); }
   else if ('mas' in s) { cuantas += 15; pintar(); }
   else if (s.act) abrir(s.act);
+  else if ('mapa' in s) abreMapa();
   else if ('volver' in s) { detalle = null; pintar(); }
   else if ('sync' in s) { b.disabled = true; await sincronizar(); pintar(); }
   else if ('salir' in s) D.salir();
@@ -418,7 +438,7 @@ app.addEventListener('submit', async (ev) => {
 });
 
 D.alCambiar(async (u) => {
-  U = u; C = null; dias = {}; acts = []; fallo = ''; detalle = null; vista = 'hoy'; lote = null; edita = null;
+  cierraMapa(); U = u; C = null; dias = {}; acts = []; fallo = ''; detalle = null; vista = 'hoy'; lote = null; edita = null;
   if (!u) return acceso();
   app.innerHTML = '<p class="carga" role="status">Cargando tus datos…</p>';
   try {
@@ -434,7 +454,7 @@ D.alCambiar(async (u) => {
 });
 
 // Botón atrás de Android: devuelve true si la app ya lo ha gestionado.
-window.__atras = () => { if (edita) { cierraEdicion(); return true; } if (lote) { lote = null; pintar(); return true; } if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista === 'esf' && G.atras()) return true; if (U && C && vista !== 'hoy') { vista = 'hoy'; pintar(); scrollTo(0, 0); return true; } return false; };
+window.__atras = () => { if (cierraMapa()) return true; if (edita) { cierraEdicion(); return true; } if (lote) { lote = null; pintar(); return true; } if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista === 'esf' && G.atras()) return true; if (U && C && vista !== 'hoy') { vista = 'hoy'; pintar(); scrollTo(0, 0); return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && U && C && clave() && Date.now() - (C.garmin.ultima || 0) > 30 * 6e4) sincronizar(true); });
 
 // Con el teclado abierto se esconde el menú flotante para no tapar los campos.

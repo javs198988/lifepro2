@@ -1,7 +1,7 @@
 // Sesión y datos de Health Pro, en Firebase.
 //   healthpro/{uid}                   perfil, conexión con Garmin, analíticas y rutinas
 //   healthpro/{uid}/meses/{AAAA-MM}   días, actividades y notas de cada mes
-//   healthpro/{uid}/detalles/{id}     curva de pulso y vueltas de una actividad
+//   healthpro/{uid}/detalles/{id}     curva de pulso, vueltas y ruta de una actividad
 import { initializeApp } from 'firebase/app';
 import * as A from 'firebase/auth';
 import * as F from 'firebase/firestore';

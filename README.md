@@ -19,6 +19,8 @@ Es un proyecto independiente. Esta rama no comparte código ni historial con `ma
 
 La figura (`web/cuerpo.webp` y `web/m/`) sale de la malla de MakeHuman, publicada como CC0. La letra es Urbanist, con licencia OFL.
 
+El mapa de las rutas usa imágenes de OpenStreetMap, con sus normas de uso (`Mapa.java`).
+
 ## Regla de Firestore
 
 ```
