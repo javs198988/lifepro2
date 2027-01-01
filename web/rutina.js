@@ -52,3 +52,29 @@ export function revisa(r) {
   }
   return null;
 }
+
+/* ---------- compartir e importar ---------- */
+const FORMATO = 'health-pro-rutina';
+/** Archivo para compartir: nombre, días, hora y ejercicios con series, repeticiones, peso y descanso. Sin datos de la cuenta. */
+export const aArchivo = (L) => JSON.stringify({ formato: FORMATO, version: 1, rutinas: L.map((r) => ({ nombre: r.nombre, dias: r.dias, hora: r.hora, ejercicios: r.ej.map((x) => ({ nombre: x.n, musculo: x.m, secundarios: x.x || [], tipo: x.t, series: x.s, repMin: x.a, repMax: x.b, peso: x.kg, descanso: x.d })) })) }, null, 1);
+export const nombreArchivo = (L) => (L.length === 1 ? `rutina-${norm(L[0].nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gym'}` : 'rutinas-health-pro') + '.json';
+/** Lee un archivo compartido. Lo de fuera se comprueba campo a campo: lo que no encaja, no entra. */
+export function deArchivo(texto, musculos, id) {
+  let j; try { j = JSON.parse(String(texto).replace(/^\uFEFF/, '')); } catch { throw new Error('Ese archivo no es una rutina de Health Pro.'); }
+  if (j?.formato !== FORMATO || !Array.isArray(j.rutinas) || !j.rutinas.length) throw new Error('Ese archivo no es una rutina de Health Pro.');
+  if (!(j.version <= 1)) throw new Error('El archivo es de una versión más nueva. Actualiza Health Pro.');
+  if (j.rutinas.length > 30) throw new Error('El archivo tiene demasiadas rutinas.');
+  const t = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  return j.rutinas.map((r) => {
+    const E = Array.isArray(r?.ejercicios) ? r.ejercicios : []; if (E.length > 40) throw new Error('Una rutina tiene demasiados ejercicios.');
+    const o = { id: id(), nombre: t(r?.nombre, 40), dias: [...new Set((Array.isArray(r?.dias) ? r.dias : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort(), hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(r?.hora) ? r.hora : '',
+      ej: E.map((x) => { const tipo = ['k', 'c', 't'].includes(x?.tipo) ? x.tipo : 'k'; return { n: t(x?.nombre, 50), m: Object.hasOwn(musculos, x?.musculo) ? x.musculo : '', x: (Array.isArray(x?.secundarios) ? x.secundarios : []).filter((m) => Object.hasOwn(musculos, m)).slice(0, 6), t: tipo, s: x?.series, a: x?.repMin, b: x?.repMax, kg: x?.peso ?? (tipo === 'k' ? null : 0), d: x?.descanso ?? 90 }; }) };
+    const mal = o.ej.some((x) => !x.n || !x.m || (x.kg !== null && typeof x.kg !== 'number')) ? 'hay un ejercicio incompleto.' : revisa(o);
+    if (mal) throw new Error(`El archivo está dañado: ${mal}`);
+    return o;
+  });
+}
+/** Nombre libre: «Push», «Push (2)»… */
+export const nombreLibre = (n, usados) => { const U = new Set(usados.map(norm)); if (!U.has(norm(n))) return n; let i = 2; while (U.has(norm(`${n} (${i})`))) i++; return `${n} (${i})`; };
+/** Sin días fijos, toca la que va después de la última hecha. */
+export function siguiente(rutinas, sesiones) { const L = rutinas.filter((r) => !r.dias.length); if (!L.length) return null; const u = sesiones.find((s) => L.some((r) => r.id === s.rutina)); return L[u ? (L.findIndex((r) => r.id === u.rutina) + 1) % L.length : 0]; }

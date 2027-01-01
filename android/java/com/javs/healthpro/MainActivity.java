@@ -62,12 +62,19 @@ public final class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
-    /** Botón «Adjuntar PDF»: abre el selector de archivos del sistema. La app solo ve el archivo elegido. */
+    /** PDF para las analíticas. Las rutinas llegan con tipos muy distintos según la app de origen: se muestran todos. */
+    static String tipoPedido(WebChromeClient.FileChooserParams p) {
+        String[] t = p == null ? null : p.getAcceptTypes();
+        if (t != null) for (String x : t) if (x != null && x.contains("json")) return "*/*";
+        return "application/pdf";
+    }
+
+    /** Botones «Adjuntar PDF» e «Importar»: abre el selector de archivos del sistema. La app solo ve el archivo elegido. */
     private final class Selector extends WebChromeClient {
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> respuesta, FileChooserParams p) {
             if (archivo != null) archivo.onReceiveValue(null);
             archivo = respuesta;
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipoPedido(p));
             try { startActivityForResult(i, PDF); return true; } catch (ActivityNotFoundException e) { archivo = null; return false; }
         }
     }
@@ -124,6 +131,19 @@ public final class MainActivity extends Activity {
     }
 
     private final class Puente {
+        /** Abre el menú de compartir de Android con el archivo de la rutina. */
+        @JavascriptInterface public void compartir(String nombre, String texto) {
+            if (texto == null || texto.length() > 2_000_000) return;
+            runOnUiThread(() -> {
+                try {
+                    Uri u = Compartido.guardar(MainActivity.this, nombre, texto);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    i.setClipData(android.content.ClipData.newRawUri(nombre, u));
+                    startActivity(Intent.createChooser(i, "Compartir rutina").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                } catch (IOException | ActivityNotFoundException e) { android.widget.Toast.makeText(MainActivity.this, "No se pudo compartir.", android.widget.Toast.LENGTH_LONG).show(); }
+            });
+        }
+
         /** Mantiene la pantalla encendida mientras hay una sesión de gym abierta. */
         @JavascriptInterface public void pantalla(boolean encendida) {
             runOnUiThread(() -> {

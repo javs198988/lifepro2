@@ -1,13 +1,13 @@
 // Pantallas de la rutina de gym: semana, día, sesión, descanso, resumen, progreso y editor.
 import { LISTA, MUSC, PROPUESTA } from './ejercicios.js';
-import { norm, numSeries, duracion, marca, volumen, hechas, progresion, porMusculo, delReloj, revisa } from './rutina.js';
+import { norm, numSeries, duracion, marca, volumen, hechas, progresion, porMusculo, delReloj, revisa, aArchivo, nombreArchivo, deArchivo, nombreLibre, siguiente } from './rutina.js';
 
 export function crearGym(K) { // K: piezas y estado de app.js
   const { $, esc, ic, card, hd, tile, f0, hm, fecha, hoy, dia, aviso, nume, addDays, pintar, guardar, D } = K;
   const AM = '#ffb26b', DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'], L1 = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   const TIPO = { k: 'Con peso', c: 'Corporal', t: 'Tiempo' }, sg = (a, b) => `<button data-g="${a}" ${b}`;
   const G = { sub: 'hoy', p: null, cab: null }; // p: pantalla interior (dia, ed, lib, nuevo, ses, res)
-  let sesiones = [], ses = null, bor = null, antes = '', suave = false, vista = null, grupo = '', busca = '', eleg = [], nuevo = null, ejp = '', reloj = null, audio = null, yaGuarda = false;
+  let sesiones = [], ses = null, bor = null, antes = '', suave = false, vista = null, grupo = '', busca = '', eleg = [], nuevo = null, ejp = '', reloj = null, audio = null, yaGuarda = false, imp = null;
   const C = () => K.C(), rut = () => C().rutinas || [], propios = () => C().ejercicios || [], todos = () => [...propios().map((x) => ({ ...x, propio: true })), ...LISTA];
   const num = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 2 }), diaSem = (d) => (new Date(d + 'T12:00:00').getDay() + 6) % 7, lunes = (d) => addDays(d, -diaSem(d));
   const peso = () => nume(C().perfil.peso) ?? K.reciente('weightKg')?.v ?? null;
@@ -23,8 +23,8 @@ export function crearGym(K) { // K: piezas y estado de app.js
 
   function figura(ejs, alto = 400) {
     const w = {}; for (const x of ejs) { w[x.m] = 1; for (const m of x.x || []) w[m] ??= 0.45; }
-    const pierna = w.cuadriceps === 1 || w.gemelo === 1, h = pierna ? Math.round(alto * 0.72) : alto;
-    const F = { f: ['pecho', 'hombro', 'biceps', 'abdomen', 'cuadriceps'], b: ['hombro', 'triceps', 'dorsal', 'trapecio', 'lumbar', 'gluteo', 'isquios', 'gemelo'] };
+    const pierna = w.cuadriceps === 1 || w.gemelo === 1 || w.aductor === 1, h = pierna ? Math.round(alto * 0.72) : alto;
+    const F = { f: ['pecho', 'hombro', 'biceps', 'abdomen', 'aductor', 'cuadriceps'], b: ['aductor', 'hombro', 'triceps', 'dorsal', 'trapecio', 'lumbar', 'gluteo', 'isquios', 'gemelo'] };
     return (l) => `<span class="cu ${pierna ? 'ent' : ''}" style="height:${h}px;width:${(h * 0.3375).toFixed(0)}px"><img src="m/${l}.webp" alt="">${F[l].filter((m) => w[m]).map((m) => `<img src="m/${l}-${m}.webp" alt="" style="opacity:${w[m]}">`).join('')}</span>`;
   }
   const lado = (r) => { const at = (L) => r.ej.filter((x) => L.includes(x.m)).length; return at(['dorsal', 'trapecio', 'lumbar', 'gluteo', 'isquios', 'triceps', 'gemelo']) >= at(['pecho', 'biceps', 'abdomen', 'cuadriceps', 'hombro']) ? 'b' : 'f'; };
@@ -34,22 +34,23 @@ export function crearGym(K) { // K: piezas y estado de app.js
 
   /* ---------- pestañas de Esfuerzo ---------- */
   G.pestanas = () => `<div class="seg">${[['hoy', 'Hoy'], ['rut', 'Rutina'], ['pro', 'Progreso']].map(([k, t]) => `${sg('sub', `data-x="${k}" aria-pressed="${G.sub === k}"`)}>${t}</button>`).join('')}</div>`;
-  G.inicio = () => { if (ses) return enCurso(); const r = deHoy().find((q) => !hecha(q)); return r ? `<section class="card fila2"><span class="red" style="color:${AM}">${ic('strength', 20)}</span><div><strong>${esc(r.nombre)}${r.hora ? `, ${r.hora}` : ''}</strong><br><span class="sub">${eje(r.ej.length)}, ${duracion(r)} min</span></div>${sg('dia', `data-x="${r.id}" class="bt p ch2"`)}>Ver</button></section>` : ''; };
+  G.inicio = () => { if (ses) return enCurso(); const fija = deHoy().find((q) => !hecha(q)), r = fija || (!deHoy().length && !sesiones.some((s) => s.f === hoy()) ? siguiente(rut(), sesiones) : null); return r ? `<section class="card fila2"><span class="red" style="color:${AM}">${ic('strength', 20)}</span><div><strong>${fija ? '' : 'Siguiente: '}${esc(r.nombre)}${fija && r.hora ? `, ${r.hora}` : ''}</strong><br><span class="sub">${eje(r.ej.length)}, ${duracion(r)} min</span></div>${sg('dia', `data-x="${r.id}" class="bt p ch2"`)}>Ver</button></section>` : ''; };
   G.toca = () => !ses && !K.acts().some((a) => a.date === hoy() && a.kind === 'strength') && deHoy().some((r) => !hecha(r));
 
   function semana() {
     const T = hoy(), lu = lunes(T), R = rut(), h = diaSem(T), deSem = sesiones.filter((s) => s.f >= lu), plan = R.reduce((a, r) => a + numSeries(r) * r.dias.length, 0), he = deSem.reduce((a, s) => a + hechas(s), 0);
     K.cab(`Semana del ${fecha(lu, { day: 'numeric', month: 'short' })}`);
-    if (!R.length && !ses) return card(`<div class="cen" style="display:grid;gap:12px;justify-items:center;padding:22px 4px"><span class="red" style="color:${AM};width:56px;height:56px">${ic('strength', 26)}</span><h1>Crea tu rutina</h1><p class="sub">Elige ejercicios del listado o añade los tuyos, con series, repeticiones y peso.</p>${sg('nueva', 'class="bt p"')}>Crear rutina</button></div>`)
-      + card(hd('', 'O empieza con la propuesta', '3 días'), `<div>${PROPUESTA.map((p) => filaEj(`${DIAS[p.dias[0]]}: ${p.nombre}`, p.ej.map((x) => esc(x.n)).join(', '), '')).join('')}</div>`, `${sg('propuesta', 'class="bt"')}>Usar esta rutina</button>`, '<p class="sub">Después puedes cambiarlo todo.</p>');
+    if (!R.length && !ses) return card(`<div class="cen" style="display:grid;gap:12px;justify-items:center;padding:22px 4px"><span class="red" style="color:${AM};width:56px;height:56px">${ic('strength', 26)}</span><h1>Crea tu rutina</h1><p class="sub">Elige ejercicios del listado o añade los tuyos, con series, repeticiones y peso.</p>${sg('nueva', 'class="bt p"')}>Crear rutina</button>${botonImp()}</div>`)
+      + card(hd('', 'O empieza con la propuesta', `${PROPUESTA.length} rutinas`), `<div>${PROPUESTA.map((p, i) => filaEj(`${i + 1}. ${p.nombre}`, p.ej.map((x) => esc(x.n)).join(', '), '')).join('')}</div>`, `${sg('propuesta', 'class="bt"')}>Usar esta rutina</button>`, '<p class="sub">Van en orden y sin día fijo. Después puedes cambiarlo todo.</p>');
     const dias = DIAS.map((n, i) => { const d = addDays(lu, i), toca = R.some((r) => r.dias.includes(i)), A = K.acts().filter((a) => a.date === d), gym = sesiones.some((s) => s.f === d) || A.some((a) => a.kind === 'strength'), run = A.some((a) => a.kind === 'run'), i2 = gym || toca ? 'strength' : run ? 'run' : ''; return `<div class="${i === h ? 'y' : ''}" aria-label="${n}: ${gym ? 'gym hecho' : run ? 'running hecho' : toca ? 'toca gym' : 'libre'}"><i class="${gym || (run && !toca) ? 'h' : i < h && toca ? 'no' : ''}">${i2 ? ic(i2, 18) : ''}</i>${L1[i]}</div>`; }).join('');
+    const sg2 = siguiente(R, sesiones), hizo = sesiones.find((s) => s.f === T), faltan = PROPUESTA.filter((p) => !R.some((r) => norm(r.nombre) === norm(p.nombre)));
     const hoyR = deHoy(), prox = !hoyR.length && R.flatMap((r) => r.dias.map((d) => ({ r, k: (d - h + 7) % 7 || 7 }))).sort((a, b) => a.k - b.k)[0];
-    const tar = (r) => { const s = hecha(r); return `<section class="card hoyc">${figura(r.ej, 352)(lado(r))}<div><span class="am">${s ? 'Hecha hoy' : `Hoy${r.hora ? `, ${r.hora}` : ''}`}</span><h1>${esc(r.nombre)}</h1><p class="sub">${eje(r.ej.length)}, ${ser(numSeries(r))}<br>Unos ${duracion(r)} min</p>${s ? `${sg('res', `data-x="${s.id}" class="bt ch2"`)}>Ver resumen</button>` : `${sg('dia', `data-x="${r.id}" class="bt p ch2"`)}>Ver sesión</button>`}</div></section>`; };
+    const tar = (r) => { const s = hecha(r); return `<section class="card hoyc">${figura(r.ej, 352)(lado(r))}<div><span class="am">${s ? 'Hecha hoy' : !r.dias.length ? 'Siguiente' : `Hoy${r.hora ? `, ${r.hora}` : ''}`}</span><h1>${esc(r.nombre)}</h1><p class="sub">${eje(r.ej.length)}, ${ser(numSeries(r))}<br>Unos ${duracion(r)} min</p>${s ? `${sg('res', `data-x="${s.id}" class="bt ch2"`)}>Ver resumen</button>` : `${sg('dia', `data-x="${r.id}" class="bt p ch2"`)}>Ver sesión</button>`}</div></section>`; };
     const mus = porMusculo(R, deSem), mx = Math.max(1, ...mus.map(([, v]) => Math.max(v.plan, v.hecho)));
     return enCurso() + card(hd('', 'Tu semana', plan ? `${he} de ${plan} series` : ser(he)), `<div class="wk">${dias}</div>`)
-      + (hoyR.length ? hoyR.map(tar).join('') : card(`<p><strong>Hoy no toca gym.</strong></p><p class="sub">${prox ? `Lo próximo: ${esc(prox.r.nombre)}, ${prox.k === 1 ? 'mañana' : DIAS[(h + prox.k) % 7].toLowerCase()}${prox.r.hora ? ` a las ${prox.r.hora}` : ''}.` : 'Tus rutinas no tienen día fijo. Abre una para empezar.'}</p>`))
-      + card(hd('', 'Tus rutinas', String(R.length)), `<div>${R.map((r) => `${sg('dia', `data-x="${r.id}" class="act"`)}><span class="ic2" style="color:${AM}">${ic('strength', 21)}</span><span class="tx"><strong>${esc(r.nombre)}</strong><span>${r.dias.length ? r.dias.map((d) => DIAS[d]).join(', ') : 'Sin día fijo'} · ${eje(r.ej.length)}</span></span>${ic('next', 18)}</button>`).join('')}</div>`, `${sg('nueva', 'class="bt"')}>Crear otra rutina</button>`)
-      + (mus.length ? card(hd('', 'Series por músculo', 'hechas de las previstas'), `<div style="display:grid;gap:9px">${mus.map(([m, v]) => `<div class="fila"><span>${MUSC[m]}</span><span class="pista" style="position:relative"><i style="position:absolute;width:${(100 * v.plan) / mx}%;background:rgba(255,178,107,.28)"></i><i style="position:relative;width:${(100 * v.hecho) / mx}%;background:${AM}"></i></span><b>${v.hecho} de ${v.plan}</b></div>`).join('')}</div>`) : '');
+      + (hoyR.length ? hoyR.map(tar).join('') : sg2 && (!hizo || !prox) ? (hizo ? card(`<div class="fila2" style="padding:0;display:flex;gap:12px"><div><strong>${esc(hizo.nombre)}</strong><br><span class="sub">Hecha hoy, ${ser(hechas(hizo))}</span></div>${sg('res', `data-x="${hizo.id}" class="bt ch2"`)}>Ver resumen</button></div>`) : '') + tar(sg2) : card(`<p><strong>Hoy no toca gym.</strong></p><p class="sub">${prox ? `Lo próximo: ${esc(prox.r.nombre)}, ${prox.k === 1 ? 'mañana' : DIAS[(h + prox.k) % 7].toLowerCase()}${prox.r.hora ? ` a las ${prox.r.hora}` : ''}.` : 'Tus rutinas no tienen día fijo. Abre una para empezar.'}</p>`))
+      + card(hd('', 'Tus rutinas', String(R.length)), `<div>${R.map((r) => `${sg('dia', `data-x="${r.id}" class="act"`)}><span class="ic2" style="color:${AM}">${ic('strength', 21)}</span><span class="tx"><strong>${esc(r.nombre)}</strong><span>${r.dias.length ? r.dias.map((d) => DIAS[d]).join(', ') : 'Sin día fijo'} · ${eje(r.ej.length)}</span></span>${ic('next', 18)}</button>`).join('')}</div>`, `${sg('nueva', 'class="bt"')}>Crear otra rutina</button><div class="dos">${botonImp()}${sg('comparte', 'data-x="" class="bt"')}>Compartir${R.length > 1 ? ' todas' : ''}</button></div>${faltan.length ? `${sg('propuesta', 'class="tx-b"')}>Añadir la rutina propuesta (${faltan.map((p) => p.nombre).join(', ')})</button>` : ''}`)
+      + (mus.length ? card(hd('', 'Series por músculo', mus.some(([, v]) => v.plan) ? 'hechas de las previstas' : 'esta semana'), `<div style="display:grid;gap:9px">${mus.map(([m, v]) => `<div class="fila"><span>${MUSC[m]}</span><span class="pista" style="position:relative"><i style="position:absolute;width:${(100 * v.plan) / mx}%;background:rgba(255,178,107,.28)"></i><i style="position:relative;width:${(100 * v.hecho) / mx}%;background:${AM}"></i></span><b>${v.plan ? `${v.hecho} de ${v.plan}` : v.hecho}</b></div>`).join('')}</div>`) : '');
   }
 
   function progreso() {
@@ -76,6 +77,7 @@ export function crearGym(K) { // K: piezas y estado de app.js
     return `<div class="duo">${f('f')}${f('b')}</div><div class="ley"><span><i style="background:${AM}"></i>Principal</span><span><i style="background:#8d7f70"></i>Secundario</span></div>`
       + (R === null ? '' : card(`<div style="display:flex;align-items:center;gap:12px"><span class="n" style="font-size:31px;color:${K.colorRec(R)}">${R}</span><span style="line-height:1.35;flex:1">${R < 34 ? 'Recuperación baja.' : R < 67 ? 'Recuperación media.' : 'Recuperación alta.'}<br><span class="sub">${suave ? 'Una serie menos en cada ejercicio.' : R < 34 ? 'Mejor quita una serie por ejercicio.' : R < 67 ? 'Haz la sesión sin llegar al límite.' : 'Haz la sesión completa.'}</span></span></div>`, R < 67 || suave ? `${sg('suave', 'class="bt" style="min-height:44px"')}>${suave ? 'Volver a la sesión completa' : 'Quitar una serie'}</button>` : ''))
       + card(hd('', 'Ejercicios', `${ser(T.reduce((a, x) => a + x.s, 0))}, unos ${duracion({ ej: T })} min`), `<div>${T.map((x) => { const u = ultima(x.n); return filaEj(x.n, `${rep(x)}${u ? ` · Última: ${serTxt(x.t, marca(u.x, u.s.pc).s)}` : ''}`, kgTxt(x)); }).join('')}</div>`)
+      + `<div class="dos">${sg('comparte', `data-x="${r.id}" class="bt"`)}>${ic('comp', 18)}Compartir</button>${sg('editar', `data-x="${r.id}" class="bt"`)}>${ic('lapiz', 17)}Editar</button></div>`
       + pie(ses ? `${sg('seguir', 'class="bt p"')}>Seguir la sesión en curso</button>` : `${sg('empezar', `data-x="${r.id}" class="bt p"`)}>Empezar sesión</button>`);
   }
 
@@ -195,8 +197,26 @@ export function crearGym(K) { // K: piezas y estado de app.js
       + pie(`${sg('creaok', 'class="bt p"')}>Crear y añadir</button>`);
   }
 
+  /* ---------- compartir e importar ---------- */
+  const botonImp = () => `<label class="bt pdf">${ic('baja', 18)}Importar<input type="file" data-gf accept=".json,application/json" aria-label="Importar rutina desde un archivo"></label>`;
+  async function comparte(L) {
+    const n = nombreArchivo(L), t = aArchivo(L);
+    if (window.HealthProNative?.compartir) return window.HealthProNative.compartir(n, t);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  G.importa = async (i) => {
+    const f = i.files[0]; if (!f) return;
+    try { if (f.size > 500000) throw new Error('Ese archivo no es una rutina de Health Pro.'); const L = deArchivo(await f.text(), MUSC, () => crypto.randomUUID()), us = rut().map((r) => r.nombre); for (const r of L) { r.antes = r.nombre; r.nombre = nombreLibre(r.nombre, us); us.push(r.nombre); } imp = L; G.p = 'imp'; pintar(); scrollTo(0, 0); } catch (e) { i.value = ''; aviso(e.message); }
+  };
+  const propiosDe = (L) => { const ya = new Set(todos().map((x) => norm(x.n))), o = []; for (const r of L) for (const x of r.ej) if (!ya.has(norm(x.n))) { ya.add(norm(x.n)); o.push({ n: x.n, m: x.m, x: x.x, t: x.t, d: x.d }); } return o; };
+  function verImportar() {
+    const p = propiosDe(imp).length; G.cab = { t: 'Importar', s: `${imp.length} ${imp.length === 1 ? 'rutina' : 'rutinas'} en el archivo`, der: '' };
+    return imp.map((r) => card(hd('', esc(r.nombre), `${r.dias.map((d) => DIAS[d].slice(0, 3)).join(', ') || 'Sin día fijo'}${r.hora ? `, ${r.hora}` : ''}`), r.nombre !== r.antes ? `<p class="sub">Ya tienes una llamada «${esc(r.antes)}»: se guardará con este nombre.</p>` : '', `<div>${r.ej.map((x) => filaEj(x.n, rep(x), kgTxt(x))).join('')}</div>`)).join('') + (p ? card(`<p class="sub">${p === 1 ? 'Un ejercicio no está en tu listado y se añadirá' : `${p} ejercicios no están en tu listado y se añadirán`} a «Míos».</p>`) : '')
+      + pie(`${sg('importaok', 'class="bt p"')}>Importar ${imp.length === 1 ? 'rutina' : `${imp.length} rutinas`}</button>`);
+  }
+
   /* ---------- enlace con app.js ---------- */
-  G.html = () => { G.cab = null; if (G.p === 'ses' && !ses) G.p = null; const f = { dia: verDia, ses: verSesion, res: verResumen, ed: verEditor, lib: verLista, nuevo: verNuevo }[G.p]; return f ? f() : G.pestanas() + (G.sub === 'rut' ? semana() : progreso()); };
+  G.html = () => { G.cab = null; if (G.p === 'ses' && !ses) G.p = null; const f = { dia: verDia, ses: verSesion, res: verResumen, ed: verEditor, lib: verLista, nuevo: verNuevo, imp: verImportar }[G.p]; return f ? f() : G.pestanas() + (G.sub === 'rut' ? semana() : progreso()); };
   G.activa = () => !!G.p || G.sub !== 'hoy';
   G.despierta = (si) => { try { window.HealthProNative?.pantalla?.(si); } catch { /* fuera de Android */ } };
   const sucio = () => G.p && ['ed', 'lib', 'nuevo'].includes(G.p) && bor && JSON.stringify({ ...bor, ab: undefined }) !== antes;
@@ -219,7 +239,9 @@ export function crearGym(K) { // K: piezas y estado de app.js
     sub: (x) => { G.sub = x; G.p = null; arriba(); }, dia: (x) => { vista = x; suave = false; K.ir(); G.p = 'dia'; G.sub = 'rut'; arriba(); }, res: (x) => { vista = x; G.p = 'res'; arriba(); }, seguir: () => { K.ir(); G.p = 'ses'; G.sub = 'rut'; arriba(); },
     suave: () => { suave = !suave; repinta(); }, empezar: (x) => { empezar(rut().find((r) => r.id === x)); arriba(); }, atras: () => G.atras(),
     nueva: () => { vista = null; abre(nueva()); arriba(); }, editar: (x) => { abre(rut().find((r) => r.id === x)); arriba(); },
-    propuesta: () => guardar({ rutinas: PROPUESTA.map((p) => ({ ...nueva(), ...p, ej: p.ej.map((e) => { const b = deLista(LISTA.find((l) => l.n === e.n)); return { ...b, ...e, kg: b.kg }; }) })) }, 'Rutina creada'),
+    comparte: (x) => comparte(x ? rut().filter((r) => r.id === x) : rut()),
+    importaok: async () => { const L = imp.map(({ antes: _, ...r }) => r), ps = propiosDe(L); G.p = null; if (await guardar({ rutinas: [...rut(), ...L], ...(ps.length ? { ejercicios: [...propios(), ...ps] } : {}) }, L.length === 1 ? 'Rutina importada' : 'Rutinas importadas')) { imp = null; scrollTo(0, 0); } else { G.p = 'imp'; pintar(); } },
+    propuesta: () => guardar({ rutinas: [...rut(), ...PROPUESTA.filter((p) => !rut().some((r) => norm(r.nombre) === norm(p.nombre))).map((p) => ({ ...nueva(), ...p, ej: p.ej.map((e) => { const b = deLista(LISTA.find((l) => l.n === e.n)); return { ...b, ...e, kg: b.kg }; }) }))] }, 'Rutina añadida'),
     dsem: (x) => { const d = +x; bor.dias = bor.dias.includes(d) ? bor.dias.filter((q) => q !== d) : [...bor.dias, d].sort(); repinta(); },
     sube: (x) => mueve(+x, -1), baja: (x) => mueve(+x, 1), fuera: (x) => { bor.ej.splice(+x, 1); delete bor.ab; repinta(); },
     lib: () => { eleg = []; busca = ''; grupo = ''; G.p = 'lib'; arriba(); }, grupo: (x) => { grupo = x; const l = $('.des').scrollLeft; repinta(); $('.des').scrollLeft = l; },
