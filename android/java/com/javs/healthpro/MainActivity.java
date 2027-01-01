@@ -124,6 +124,14 @@ public final class MainActivity extends Activity {
     }
 
     private final class Puente {
+        /** Mantiene la pantalla encendida mientras hay una sesión de gym abierta. */
+        @JavascriptInterface public void pantalla(boolean encendida) {
+            runOnUiThread(() -> {
+                int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+                if (encendida) getWindow().addFlags(f); else getWindow().clearFlags(f);
+            });
+        }
+
         @JavascriptInterface public void pedir(String id, String metodo, String ruta, String auth) {
             if (id == null || !id.matches("\\d{1,9}") || red.isShutdown()) return;
             red.execute(() -> {

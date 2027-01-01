@@ -2,6 +2,7 @@ import * as D from './datos.js';
 import { leerFilas, estado, escrito, marcador, clave as claveLab, GRUPOS } from './labs.js';
 import { leerDias, leerActividad } from './garmin.js';
 import { sueno, recuperacion, esfuerzo, carga, aNota, rango, baseline, addDays } from './notas.js';
+import { crearGym } from './gym.js';
 import { physiologicalAge, inputsFromHistory, vo2Median, zonesToMinutes } from './edad-fisiologica.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
@@ -17,7 +18,7 @@ const nume = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); r
 const aviso = (t) => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3500); };
 
 /* ---------- piezas ---------- */
-const P = { lapiz: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', casa: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', pdf: '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>', rec: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<circle cx="12" cy="5" r="2.2"/><path d="M6 9l6 1 6-1M12 10v5M12 15l-3 6M12 15l3 6"/>', ir: '<path d="M8 16l8-8M9 8h7v7"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
+const P = { plus: '<path d="M12 5v14M5 12h14"/>', hecho: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', menos: '<path d="M5 12h14"/>', sube: '<path d="M12 19V6M6 11l6-6 6 6"/>', baja: '<path d="M12 5v13M6 13l6 6 6-6"/>', lapiz: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', casa: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', pdf: '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>', rec: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', moon: '<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', age: '<circle cx="12" cy="5" r="2.2"/><path d="M6 9l6 1 6-1M12 10v5M12 15l-3 6M12 15l3 6"/>', ir: '<path d="M8 16l8-8M9 8h7v7"/>', lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>', heart: '<path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/>', trend: '<path d="M3 16l5-5 4 3 8-9M15 5h5v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', run: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>', strength: '<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>', walk: '<path d="M8 20l3-6-2-4 4-3 3 3M11 14l4 6M13 4h.01"/>', ride: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l4 8"/>', swim: '<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2.5-1.5 4.5-1.5S19 17 21 17M6 12l5-5 6 5"/>', other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
 const ic = (n, s = 15) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const hd = (i, t, r = '') => `<div class="hd"><h2>${t}</h2><span>${esc(r)}</span></div>`;
 const card = (...x) => `<section class="card">${x.join('')}</section>`;
@@ -100,7 +101,7 @@ async function sincronizar(silencio) {
     await D.guardarCuenta(uid, { garmin: g });
     if (errores.length) fallo = 'No llegó todo: ' + errores.join(', ');
     if (!silencio) aviso('Datos actualizados');
-  } catch (e) { fallo = D.textoError(e); if (!silencio) aviso(fallo); } finally { ocupado = false; if (U?.uid === uid && vista !== 'set') pintar(); }
+  } catch (e) { fallo = D.textoError(e); if (!silencio) aviso(fallo); } finally { ocupado = false; if (U?.uid === uid && vista !== 'set' && !(vista === 'esf' && G.p)) pintar(); }
 }
 
 /* ---------- vistas ---------- */
@@ -208,14 +209,15 @@ function tarjetaVo2(r) {
 const V = {
   hoy() {
     const T = hoy(), R = ultimo((d) => recuperacion(dias, d)), S = ultimo((d) => sueno(dias, d)), E = esfuerzo(dias, acts, T, maxHR()) || (acts.length ? { score: 0, n: 0 } : null);
-    if (!R && !S && !E) return sinDatos('tus notas') + filaLab();
+    if (!R && !S && !E) return G.inicio() + sinDatos('tus notas') + filaLab();
     const [a, b] = rango(R?.d === T ? R.r.score : null), e = E?.score ?? 0, listo = !R || R.d !== T ? '' : R.r.score < 34 ? 'Hoy toca recuperar.' : R.r.score < 67 ? 'Ve con calma.' : 'Tu cuerpo está listo.';
     const pts = (n) => `${n} ${n === 1 ? 'punto' : 'puntos'}`, plan = !E ? '' : e < a ? `Te ${a - e === 1 ? 'falta' : 'faltan'} ${pts(a - e)} de esfuerzo.` : e <= b ? 'Ya estás en tu rango de esfuerzo.' : `Te pasaste ${pts(e - b)} de esfuerzo.`;
     const g = dias[T] || {}, s = S && dias[S.d], c = (k, u) => { const m = baseline(dias, k, R?.d || T); return m ? `Media ${f0(m.mean)} ${u}` : ''; }, h = R ? dias[R.d] : {}, ac = acts[0], ed = edad();
     const fila = (v, i, t, sub, val, col = 'var(--ink)', extra = '') => `<button class="act" data-v="${v}" ${extra}><span class="ic2" style="color:var(--a2)">${ic(i, 21)}</span><span class="tx"><strong>${t}</strong><span>${sub}</span></span><span class="n" style="font-size:26px;color:${col}">${val}</span>${ic('next', 18)}</button>`;
     const caja = (v, t, n, u, m) => `<button class="card" data-v="${v}"><span class="t">${t}${ic('ir', 18)}</span><span class="n">${n} <small>${u}</small></span><small>${m || '&nbsp;'}</small></button>`;
-    return figura(S?.r.score, h.restingHR, E?.score) + `<h1 class="frase">${listo}${listo && plan ? '<br>' : ''}<span>${plan}</span></h1>`
+    return figura(S?.r.score, h.restingHR, E?.score) + `<h1 class="frase">${listo}${listo && plan ? '<br>' : ''}<span>${G.toca() && R?.r.score >= 34 ? 'Hoy toca gym.' : plan}</span></h1>`
       + `<section class="card" style="padding:14px 8px"><div class="tres">${mini('rec', 'Recuperación', R)}${mini('sue', 'Sueño', S)}${mini('esf', 'Esfuerzo', E && { d: T, r: E })}</div></section>`
+      + G.inicio()
       + `<div class="bento">${caja('rec', 'HRV nocturna', f0(h.hrvLastNight), 'ms', c('hrvLastNight', 'ms'))}${caja('esf', 'Pasos', f0(g.steps), '', g.stepGoal ? `Meta ${f0(g.stepGoal)}` : '')}</div>`
       + card(hd('heart', 'Resumen', 'hoy'), `<div class="tiles">${tile('Dormiste', S ? hm(S.r.min) : '–', '', S ? `Pedías ${hm(S.r.need)}` : '')}${tile('Pulso en reposo', f0(h.restingHR), 'ppm', c('restingHR', 'ppm'))}${tile('Body Battery', f0(g.bodyBatteryMax), '', 'Máxima del día')}${tile('Calorías activas', f0(g.activeCalories), 'kcal')}</div>`)
       + `<section class="card" style="gap:0;padding-top:4px;padding-bottom:4px">${ac ? fila('esf', ac.kind, NOMBRE[ac.kind], `${dia(ac.date)}, ${esc(ac.time)} · ${ac.distanceKm ? f1(ac.distanceKm) + ' km' : hm(ac.minutes ?? ac.durationMin ?? 0)}`, aNota(carga(ac, maxHR())), mix(RAMP.esf[0], aNota(carga(ac, maxHR()))), `data-act="${esc(ac.id)}"`) : ''}${ok(ed?.age) ? fila('eda', 'age', 'Edad física', `${f1(Math.abs(ed.delta))} años ${ed.delta < 0 ? 'menos' : 'más'} que la real`, f1(ed.age)) : fila('eda', 'age', 'Edad física', 'Faltan datos para calcularla', '–')}${filaLab(true)}</section>`;
@@ -238,9 +240,10 @@ const V = {
   },
   esf() {
     if (detalle) return verDetalle();
-    const T = hoy(), e = esfuerzo(dias, acts, T, maxHR()) || (acts.length ? { score: 0, n: 0 } : null); if (!e) return sinDatos('tu esfuerzo');
+    if (G.activa()) return G.html();
+    const T = hoy(), e = esfuerzo(dias, acts, T, maxHR()) || (acts.length ? { score: 0, n: 0 } : null); if (!e) return G.pestanas() + sinDatos('tu esfuerzo');
     const [a, b] = rango(recuperacion(dias, T)?.score), g = dias[T] || {}, L = acts.filter((x) => filtro === 'Todas' || NOMBRE[x.kind] === filtro);
-    return hero('esf', e.score, e.n ? `${e.n} ${e.n === 1 ? 'entrenamiento' : 'entrenamientos'} hoy` : 'Hoy, sin entrenamientos', e.score < a ? `Te faltan ${a - e.score} puntos` : e.score <= b ? 'Estás en tu rango' : `Te pasaste ${e.score - b} puntos`, `Tu rango de hoy: ${a} a ${b}`, '', [a, b])
+    return hero('esf', e.score, e.n ? `${e.n} ${e.n === 1 ? 'entrenamiento' : 'entrenamientos'} hoy` : 'Hoy, sin entrenamientos', e.score < a ? `Te faltan ${a - e.score} puntos` : e.score <= b ? 'Estás en tu rango' : `Te pasaste ${e.score - b} puntos`, `Tu rango de hoy: ${a} a ${b}`, '', [a, b]).replace(/^/, G.pestanas())
       + desglose(e)
       + card(hd('run', 'Actividades', `${L.length} en 90 días`), `<div class="seg">${['Todas', 'Gym', 'Running'].map((t) => `<button data-f="${t}" aria-pressed="${t === filtro}">${t}</button>`).join('')}</div>`, `<div>${L.slice(0, cuantas).map((x) => { const n = aNota(carga(x, maxHR())); return `<button class="act" data-act="${esc(x.id)}"><span class="ic2" style="color:${mix(RAMP.esf[0], n)}">${ic(x.kind, 21)}</span><span class="tx"><strong>${NOMBRE[x.kind]}</strong><span>${dia(x.date)}, ${esc(x.time)}</span><span style="color:#cfe3ec">${x.distanceKm ? f1(x.distanceKm) + ' km · ' : ''}${hm(x.minutes ?? x.durationMin ?? 0)}</span></span><span class="n" style="color:${mix(RAMP.esf[0], n)}">${n}</span>${ic('next', 18)}</button>`; }).join('') || '<p class="sub">No hay actividades de este tipo.</p>'}</div>`, L.length > cuantas ? '<button class="tx-b" data-mas>Ver más</button>' : '')
       + semana('7 días', 'esf', T, (q) => esfuerzo(dias, acts, q, maxHR())?.score)
@@ -318,16 +321,21 @@ async function abrir(id) {
   yo.carga = false; if (detalle === yo && vista === 'esf') pintar();
 }
 
+const ZC = ['#62e3ea', '#ffe0b0', '#ffc083', '#ff9f6b', '#ff7a6b'];
+const G = crearGym({ $, esc, ic, card, hd, tile, f0, hm, fecha, hoy, dia, aviso, nume, addDays, reciente, D, pintar: () => pintar(), guardar: (...x) => guardar(...x), C: () => C, uid: () => U?.uid, acts: () => acts, vista: () => vista, ir: () => { vista = 'esf'; detalle = null; }, cab: (t) => { cabecera = t; },
+  recuperacion: () => recuperacion(dias, hoy())?.score ?? null, colorRec: (n) => mix(RAMP.rec[0], n), colorEsf: (n) => mix(RAMP.esf[0], n), nota: (a) => aNota(carga(a, maxHR())),
+  zonas: (z) => { const m = Math.max(1, ...z); return z.map((v, i) => [v, i]).filter((q) => q[0] >= 0.5).reverse().map(([v, i]) => `<div class="fila"><span>Zona ${i + 1}</span><span class="pista"><i style="width:${(100 * v) / m}%;background:${ZC[i]}"></i></span><b>${f0(v)} min</b></div>`).join(''); } });
 function pintar() {
   if (!U) return acceso(); if (!C) return;
   const n = C.perfil.nombre?.trim().split(' ')[0] || '', h = new Date().getHours(), a = detalle && acts.find((x) => x.id === detalle.id);
   cabecera = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
   if (vista === 'esf') cabecera = 'Hoy';
-  const cuerpo = V[vista](), nota = a && aNota(carga(a, maxHR()));
+  G.cab = null; const cuerpo = V[vista](), nota = a && aNota(carga(a, maxHR())), gc = !a && vista === 'esf' && G.p && G.cab;
   const tit = vista === 'hoy' ? `${h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'}${n ? `, ${esc(n)}` : ''}` : vista === 'set' ? 'Configuración' : TABS.find((t) => t[0] === vista)[1];
   app.innerHTML = (a ? `<header><button class="red" data-volver aria-label="Volver a actividades">${ic('back', 20)}</button><div class="tit"><strong>${NOMBRE[a.kind]}</strong><span>${dia(a.date).replace(/^./, (c) => c.toUpperCase())}, ${esc(a.time)}${a.name ? ` · ${esc(a.name)}` : ''}</span></div><div class="cen" style="line-height:1.1"><span class="n" style="font-size:33px;color:${mix(RAMP.esf[0], nota)}">${nota}</span><br><small class="sub">esfuerzo</small></div></header>`
+    : gc ? `<header><button class="red" data-g="atras" aria-label="Volver">${ic('back', 20)}</button><div class="tit"><strong>${gc.t}</strong><span>${gc.s}</span></div>${gc.der}</header>`
     : `<header>${LOGO}<div class="tit"><strong>${tit}</strong><span>${esc(cabecera)}</span></div><button class="red" data-v="set" aria-label="Configuración" ${vista === 'set' ? 'aria-current="page"' : ''}>${n ? esc(n[0].toUpperCase()) : ic('set', 20)}</button></header>`)
-    + `${fallo && vista !== 'set' ? card(`<p class="err">${esc(fallo)}</p>`) : ''}${cuerpo}<div class="velo"></div><nav aria-label="Vistas">${TABS.map(([k, t, i]) => `<button data-v="${k}" aria-label="${t}" ${k === vista ? 'aria-current="page"' : ''}>${ic(i, 22)}</button>`).join('')}</nav>`;
+    + `${fallo && vista !== 'set' ? card(`<p class="err">${esc(fallo)}</p>`) : ''}${cuerpo}${gc && G.p !== 'res' ? '' : `<div class="velo"></div><nav aria-label="Vistas">${TABS.map(([k, t, i]) => `<button data-v="${k}" aria-label="${t}" ${k === vista ? 'aria-current="page"' : ''}>${ic(i, 22)}</button>`).join('')}</nav>`}`; G.tras();
 }
 function acceso() {
   app.innerHTML = `<div class="acceso">${CUERPO}<div>${LOGO}<h1>Health Pro</h1><p class="sub" style="font-size:16px">Tu salud, con los datos de tu Garmin.</p></div><div class="f"><form id="flog"><div class="campo"><label for="mail">Correo</label><input id="mail" name="mail" type="email" autocomplete="username" required></div><div class="campo"><label for="pw">Contraseña</label><input id="pw" name="pw" type="password" autocomplete="current-password" required></div><p class="err" role="alert"></p><button class="bt p">Entrar</button></form><button class="tx-b" data-olvide>Olvidé mi contraseña</button></div></div>`;
@@ -336,7 +344,9 @@ function acceso() {
 /* ---------- acciones ---------- */
 app.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b) return; const s = b.dataset, err = $('.err', app);
-  if (s.v) { vista = s.v; detalle = null; lote = null; edita = null; errLab = ''; if (s.act) abrir(s.act); else { pintar(); scrollTo(0, 0); } }
+  if (s.g) { await G.accion(s); return; }
+  if (vista === 'esf' && (s.v || s.act) && G.p && !G.sale()) return;
+  if (s.v) { if (s.v === 'esf' && vista === 'esf') G.sub = 'hoy'; vista = s.v; detalle = null; lote = null; edita = null; errLab = ''; if (s.act) abrir(s.act); else { pintar(); scrollTo(0, 0); } }
   else if (s.l) { verLab = s.l; pintar(); }
   else if (s.ed) { if (!edita) alturaLab = scrollY; edita = s.ed; pintar(); scrollTo(0, 0); }
   else if ('cierra' in s) cierraEdicion();
@@ -358,8 +368,9 @@ app.addEventListener('click', async (ev) => {
   else if ('quitar' in s) { if (!confirm('¿Quitar la clave de Garmin de Health Pro?')) return; const g = { ...C.garmin }; delete g.clave; delete g.vence; guardar({ garmin: g }, 'Clave quitada'); }
   else if (s.dl) { if (confirm('¿Borrar este valor?')) guardar(sinValor(C.labs.find((x) => x.id === s.dl)), 'Valor borrado'); }
 });
+app.addEventListener('input', (ev) => { if (ev.target.dataset.gi && ev.target.tagName !== 'SELECT') G.campo(ev.target); });
 app.addEventListener('change', (ev) => {
-  const t = ev.target, k = t.dataset;
+  const t = ev.target, k = t.dataset; if (k.gi) { if (t.tagName === 'SELECT' || t.type === 'time') G.campo(t); return; }
   if (t.id === 'fpdf' && t.files[0]) { errLab = ''; abrirPdf(t.files[0]); }
   if (!lote?.valores) return;
   if (t.id === 'lf') lote.fecha = t.value;
@@ -412,7 +423,7 @@ D.alCambiar(async (u) => {
   app.innerHTML = '<p class="carga" role="status">Cargando tus datos…</p>';
   try {
     const T = hoy(), meses = [...new Set(Array.from({ length: 14 }, (_, i) => addDays(T, -i * 7).slice(0, 7)))];
-    const [c, m] = await Promise.all([D.leerCuenta(u.uid), D.leerMeses(u.uid, meses)]);
+    const [c, m] = await Promise.all([D.leerCuenta(u.uid), D.leerMeses(u.uid, meses), G.carga(u.uid)]);
     if (U !== u) return;
     dias = m.dias; acts = actividades(m.actividades);
     C = { garmin: {}, labs: [], informes: [], ...c, perfil: { ...c?.perfil } };
@@ -423,7 +434,7 @@ D.alCambiar(async (u) => {
 });
 
 // Botón atrás de Android: devuelve true si la app ya lo ha gestionado.
-window.__atras = () => { if (edita) { cierraEdicion(); return true; } if (lote) { lote = null; pintar(); return true; } if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista !== 'hoy') { vista = 'hoy'; pintar(); scrollTo(0, 0); return true; } return false; };
+window.__atras = () => { if (edita) { cierraEdicion(); return true; } if (lote) { lote = null; pintar(); return true; } if (detalle) { detalle = null; pintar(); return true; } if (U && C && vista === 'esf' && G.atras()) return true; if (U && C && vista !== 'hoy') { vista = 'hoy'; pintar(); scrollTo(0, 0); return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && U && C && clave() && Date.now() - (C.garmin.ultima || 0) > 30 * 6e4) sincronizar(true); });
 
 // Con el teclado abierto se esconde el menú flotante para no tapar los campos.

@@ -1,5 +1,5 @@
 // Sesión y datos de Health Pro, en Firebase.
-//   healthpro/{uid}                   perfil, conexión con Garmin y analíticas
+//   healthpro/{uid}                   perfil, conexión con Garmin, analíticas y rutinas
 //   healthpro/{uid}/meses/{AAAA-MM}   días, actividades y notas de cada mes
 //   healthpro/{uid}/detalles/{id}     curva de pulso y vueltas de una actividad
 import { initializeApp } from 'firebase/app';
@@ -62,4 +62,12 @@ export async function leerDetalle(uid, id) {
   const s = await F.getDoc(F.doc(db, 'healthpro', uid, 'detalles', id));
   return s.exists() ? s.data() : null;
 }
+// healthpro/{uid}/gym/{AAAA-MM}: sesiones de gym. Cada una va como texto para no crear índices por serie.
+export async function leerGym(uid) {
+  const L = []; (await F.getDocs(F.collection(db, 'healthpro', uid, 'gym'))).forEach((d) => { for (const t of Object.values(d.data().sesiones || {})) try { L.push(JSON.parse(t)); } catch { /* dañada */ } });
+  return L;
+}
+const mesGym = (uid, s) => F.doc(db, 'healthpro', uid, 'gym', s.f.slice(0, 7));
+export const guardarSesion = (uid, s) => sinEsperar(F.setDoc(mesGym(uid, s), { sesiones: { [s.id]: JSON.stringify(s) } }, { merge: true }));
+export const borrarSesion = (uid, s) => sinEsperar(F.setDoc(mesGym(uid, s), { sesiones: { [s.id]: F.deleteField() } }, { merge: true }));
 export const guardarDetalle = (uid, id, d) => F.setDoc(F.doc(db, 'healthpro', uid, 'detalles', id), limpio(d));
